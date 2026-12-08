@@ -63,6 +63,9 @@
                 <a href="/hosting/" class="nav-icon-btn nav-hosting-btn" id="nav-hosting-btn" title="Hospedaje">
                     <i class="bi bi-house-heart-fill"></i>
                 </a>
+                <a href="/bible/" class="nav-icon-btn" id="nav-bible-btn" title="Biblia">
+                    <i class="bi bi-book-half"></i>
+                </a>
                 <a href="/jobs/" class="nav-icon-btn" id="nav-jobs-btn" title="Oportunidades Laborales">
                     <i class="bi bi-briefcase-fill"></i>
                 </a>
@@ -264,6 +267,10 @@
         if (path.startsWith('/hosting')) {
             const hb = document.getElementById('nav-hosting-btn');
             if (hb) hb.classList.add('active');
+        }
+        if (path.startsWith('/bible')) {
+            const bb = document.getElementById('nav-bible-btn');
+            if (bb) bb.classList.add('active');
         }
         if (path.startsWith('/jobs')) {
             const jb = document.getElementById('nav-jobs-btn');

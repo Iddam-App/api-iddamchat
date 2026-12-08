@@ -9,6 +9,7 @@ from apps.core.views_web import (
     feed_view, hobbies_view, hosting_view, chat_view, groups_view,
     profile_view, edit_profile_view, post_detail_view,
     notifications_view, explore_view, events_view, jobs_view,
+    bible_view,
 )
 
 
@@ -64,6 +65,7 @@ urlpatterns = [
     path('explore/', explore_view, name='explore'),
     path('events/', events_view, name='events'),
     path('jobs/', jobs_view, name='jobs'),
+    path('bible/', bible_view, name='bible'),
 
     path('admin/', admin.site.urls),
 

@@ -59,3 +59,7 @@ def events_view(request):
 
 def jobs_view(request):
     return render(request, 'app/jobs.html')
+
+
+def bible_view(request):
+    return render(request, 'app/bible.html')

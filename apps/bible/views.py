@@ -27,9 +27,12 @@ from .serializers import (
 
 @method_decorator(cache_page(60 * 60), name='dispatch')  # 1 hour cache
 class BibleBookListView(generics.ListAPIView):
-    queryset = BibleBook.objects.all()
     serializer_class = BibleBookSerializer
     pagination_class = None
+
+    def get_queryset(self):
+        lang = self.request.query_params.get('lang', 'es')
+        return BibleBook.objects.filter(language=lang)
 
 
 @method_decorator(cache_page(60 * 60), name='dispatch')
@@ -52,7 +55,7 @@ class BibleVerseListView(generics.ListAPIView):
         return BibleVerse.objects.filter(
             chapter__book__slug=self.kwargs['book_slug'],
             chapter__number=self.kwargs['chapter_num'],
-        )
+        ).select_related('chapter__book')
 
 
 class BibleSearchView(generics.ListAPIView):
@@ -62,8 +65,10 @@ class BibleSearchView(generics.ListAPIView):
         q = self.request.query_params.get('q', '').strip()
         if len(q) < 3:
             return BibleVerse.objects.none()
+        lang = self.request.query_params.get('lang', 'es')
         return BibleVerse.objects.filter(
             text__icontains=q,
+            chapter__book__language=lang,
         ).select_related('chapter__book')[:50]
 
 
@@ -195,7 +200,7 @@ class ReadingProgressView(generics.ListAPIView):
     def get_queryset(self):
         return ReadingProgress.objects.filter(
             user=self.request.user,
-        ).select_related('book', 'chapter')
+        ).select_related('book', 'chapter').order_by('-last_read_at')
 
 
 class SaveReadingProgressView(APIView):

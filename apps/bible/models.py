@@ -14,13 +14,15 @@ class BibleBook(models.Model):
 
     name = models.CharField(max_length=50)
     abbreviation = models.CharField(max_length=10)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField()
     testament = models.CharField(max_length=2, choices=TESTAMENT_CHOICES)
-    order = models.PositiveSmallIntegerField(unique=True)
+    order = models.PositiveSmallIntegerField()
     total_chapters = models.PositiveSmallIntegerField()
+    language = models.CharField(max_length=10, default='es')
 
     class Meta:
         ordering = ['order']
+        unique_together = [('slug', 'language'), ('order', 'language')]
 
     def __str__(self):
         return self.name

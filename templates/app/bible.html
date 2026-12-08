@@ -1,0 +1,1113 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Biblia — IddamChat{% endblock %}
+
+{% block content %}
+<div class="feed-container" id="bible-app">
+    <!-- ── Home View ─────────────────────────────────────── -->
+    <div id="view-home">
+        <div class="feed-header">
+            <h2><i class="bi bi-book-half me-2"></i><span class="t" data-key="bible">Biblia</span></h2>
+            <div class="bible-lang-switcher" id="lang-switcher">
+                <button class="bible-lang-chip active" data-lang="es" onclick="switchLang('es')">Español</button>
+                <button class="bible-lang-chip" data-lang="en" onclick="switchLang('en')">English</button>
+            </div>
+        </div>
+
+        <!-- Continue Reading -->
+        <div id="continue-reading" style="display:none;">
+            <div class="bible-section-label"><i class="bi bi-bookmark-fill me-1"></i><span class="t" data-key="continueReading">Continuar leyendo</span></div>
+            <div class="bible-continue-card" id="continue-card" onclick="openContinueReading()">
+                <div class="bible-continue-info">
+                    <div class="bible-continue-title" id="continue-title"></div>
+                    <div class="bible-continue-meta" id="continue-meta"></div>
+                </div>
+                <i class="bi bi-arrow-right-circle-fill bible-continue-arrow"></i>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bible-quick-actions">
+            <button class="bible-quick-btn" onclick="showView('search')">
+                <i class="bi bi-search"></i>
+                <span class="t" data-key="search">Buscar</span>
+            </button>
+            <button class="bible-quick-btn" onclick="showView('favorites')">
+                <i class="bi bi-star-fill"></i>
+                <span class="t" data-key="favorites">Favoritos</span>
+            </button>
+        </div>
+
+        <!-- Books: Old Testament -->
+        <div class="bible-section-label"><i class="bi bi-book me-1"></i><span class="t" data-key="oldTestament">Antiguo Testamento</span></div>
+        <div class="bible-books-grid" id="books-at">
+            <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
+        </div>
+
+        <!-- Books: New Testament -->
+        <div class="bible-section-label"><i class="bi bi-book me-1"></i><span class="t" data-key="newTestament">Nuevo Testamento</span></div>
+        <div class="bible-books-grid" id="books-nt">
+            <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
+        </div>
+    </div>
+
+    <!-- ── Reader View ───────────────────────────────────── -->
+    <div id="view-reader" style="display:none;">
+        <div class="bible-reader-header">
+            <button class="bible-back-btn" onclick="showView('home')">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+            <div class="bible-reader-title" id="reader-title" onclick="openChapterModal()"></div>
+            <div class="bible-reader-nav">
+                <button class="bible-nav-btn" id="btn-prev-ch" onclick="navChapter(-1)">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <button class="bible-nav-btn" id="btn-next-ch" onclick="navChapter(1)">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Language switcher (also in reader) -->
+        <div class="bible-reader-lang">
+            <div class="bible-lang-switcher" id="lang-switcher-reader">
+                <button class="bible-lang-chip active" data-lang="es" onclick="switchLangAndReload('es')">Español</button>
+                <button class="bible-lang-chip" data-lang="en" onclick="switchLangAndReload('en')">English</button>
+            </div>
+        </div>
+
+        <div class="bible-verses-container" id="verses-container">
+            <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
+        </div>
+
+        <!-- Verse Action Bar (shown when verses selected) -->
+        <div class="bible-action-bar" id="verse-action-bar" style="display:none;">
+            <div class="bible-action-colors" id="color-palette"></div>
+            <div class="bible-action-btns">
+                <button class="bible-action-btn" onclick="toggleFavoriteSelected()" id="btn-fav-action">
+                    <i class="bi bi-star"></i>
+                </button>
+                <button class="bible-action-btn" onclick="openAnnotationModal()">
+                    <i class="bi bi-pencil-square"></i>
+                </button>
+                <button class="bible-action-btn" onclick="clearSelection()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Search View ───────────────────────────────────── -->
+    <div id="view-search" style="display:none;">
+        <div class="bible-reader-header">
+            <button class="bible-back-btn" onclick="showView('home')">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+            <div class="bible-search-input-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" id="bible-search-input" class="t-placeholder" data-placeholder-key="searchPlaceholder" placeholder="Buscar en la Biblia..." autocomplete="off">
+            </div>
+        </div>
+        <div id="search-results-bible">
+            <div class="bible-empty-state" id="search-empty">
+                <i class="bi bi-search"></i>
+                <p class="t" data-key="searchHint">Escribe al menos 3 caracteres para buscar</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Favorites View ────────────────────────────────── -->
+    <div id="view-favorites" style="display:none;">
+        <div class="bible-reader-header">
+            <button class="bible-back-btn" onclick="showView('home')">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+            <div class="bible-reader-title"><span class="t" data-key="favorites">Favoritos</span></div>
+        </div>
+        <div id="favorites-list">
+            <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Chapter Selector Modal ────────────────────────────── -->
+<div class="modal fade" id="chapterModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="chapter-modal-title"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="bible-chapter-grid" id="chapter-grid"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Annotation Modal ──────────────────────────────────── -->
+<div class="modal fade" id="annotationModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i><span class="t" data-key="annotation">Anotacion</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="bible-annotation-ref" id="annotation-ref"></div>
+                <textarea id="annotation-text" rows="4" class="form-control t-placeholder" data-placeholder-key="annotationPlaceholder" placeholder="Escribe tu anotacion..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gradient btn-sm px-4" onclick="saveAnnotation()" style="border-radius:8px;">
+                    <span class="t" data-key="save">Guardar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* ── Bible Specific Styles ──────────────────────────────── */
+.bible-lang-switcher {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+.bible-lang-chip {
+    background: transparent;
+    border: none;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.bible-lang-chip.active {
+    background: var(--gold);
+    color: #fff;
+}
+.bible-reader-lang {
+    display: flex;
+    justify-content: center;
+    padding: 0 0 10px;
+}
+
+.bible-section-label {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    padding: 16px 0 8px;
+}
+
+.bible-quick-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.bible-quick-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.bible-quick-btn:active { transform: scale(0.97); }
+.bible-quick-btn i { font-size: 16px; color: var(--gold); }
+
+/* ── Books Grid ──────────────────────────────────────────── */
+.bible-books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+}
+.bible-book-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    color: inherit;
+}
+.bible-book-card:active { transform: scale(0.95); }
+.bible-book-card:hover { border-color: var(--gold); }
+.bible-book-name {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bible-book-abbr {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* ── Continue Reading Card ───────────────────────────────── */
+.bible-continue-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--gold);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 12px;
+}
+.bible-continue-card:active { transform: scale(0.98); }
+.bible-continue-title { font-weight: 600; font-size: 15px; color: var(--text-primary); }
+.bible-continue-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.bible-continue-arrow { font-size: 22px; color: var(--gold); }
+
+/* ── Reader ──────────────────────────────────────────────── */
+.bible-reader-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0 12px;
+    position: sticky;
+    top: 56px;
+    background: var(--body-bg);
+    z-index: 10;
+}
+.bible-back-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+}
+.bible-back-btn:active { background: var(--hover-bg); }
+.bible-reader-title {
+    flex: 1;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bible-reader-nav { display: flex; gap: 4px; }
+.bible-nav-btn {
+    background: var(--hover-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 16px;
+}
+.bible-nav-btn:active { transform: scale(0.9); }
+.bible-nav-btn:disabled { opacity: 0.3; pointer-events: none; }
+
+/* ── Verses ──────────────────────────────────────────────── */
+.bible-verses-container {
+    padding-bottom: 80px;
+}
+.bible-verse {
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    line-height: 1.65;
+    font-size: 15px;
+    color: var(--text-primary);
+    position: relative;
+}
+.bible-verse:active { opacity: 0.8; }
+.bible-verse.selected {
+    background: rgba(139, 115, 85, 0.12) !important;
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+}
+.bible-verse-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    vertical-align: super;
+    margin-right: 3px;
+    user-select: none;
+}
+.bible-verse-fav {
+    font-size: 10px;
+    color: #f59e0b;
+    margin-left: 2px;
+}
+
+/* ── Verse Action Bar ────────────────────────────────────── */
+.bible-action-bar {
+    position: fixed;
+    bottom: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-lg);
+    z-index: 100;
+    max-width: 92vw;
+    animation: slideUp 0.2s var(--ease-out);
+}
+@keyframes slideUp {
+    from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+    to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+.bible-action-colors {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+.bible-color-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+}
+.bible-color-dot:active { transform: scale(0.85); }
+.bible-color-dot.active { border-color: var(--text-primary); transform: scale(1.15); }
+.bible-action-btns {
+    display: flex;
+    gap: 4px;
+    border-left: 1px solid var(--border-color);
+    padding-left: 10px;
+    margin-left: 2px;
+}
+.bible-action-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+}
+.bible-action-btn:active { background: var(--hover-bg); }
+.bible-action-btn.active i { color: #f59e0b; }
+
+/* ── Search ──────────────────────────────────────────────── */
+.bible-search-input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.bible-search-input-wrap i {
+    position: absolute;
+    left: 12px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+.bible-search-input-wrap input {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    padding: 8px 12px 8px 34px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+}
+.bible-search-input-wrap input:focus { border-color: var(--gold); }
+
+.bible-search-result {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.bible-search-result:active { background: var(--hover-bg); }
+.bible-search-ref {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 4px;
+}
+.bible-search-text {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ── Favorites ───────────────────────────────────────────── */
+.bible-fav-item {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.bible-fav-item:active { background: var(--hover-bg); }
+.bible-fav-ref {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 4px;
+}
+.bible-fav-text {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+/* ── Empty State ─────────────────────────────────────────── */
+.bible-empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+}
+.bible-empty-state i { font-size: 40px; display: block; margin-bottom: 12px; opacity: 0.4; }
+.bible-empty-state p { font-size: 14px; }
+
+/* ── Chapter Grid Modal ──────────────────────────────────── */
+.bible-chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+}
+.bible-chapter-cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.bible-chapter-cell:hover { border-color: var(--gold); color: var(--gold); }
+.bible-chapter-cell:active { transform: scale(0.9); }
+.bible-chapter-cell.active {
+    background: var(--gold);
+    color: #fff;
+    border-color: var(--gold);
+}
+
+/* ── Annotation Modal ────────────────────────────────────── */
+.bible-annotation-ref {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold);
+    margin-bottom: 10px;
+}
+#annotationModal .form-control {
+    border-radius: var(--radius-sm);
+    border-color: var(--border-color);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    resize: vertical;
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 400px) {
+    .bible-books-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+    .bible-action-bar { padding: 8px 10px; gap: 6px; }
+    .bible-color-dot { width: 22px; height: 22px; }
+}
+</style>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// Bible Study Interface
+// ═══════════════════════════════════════════════════════════
+
+const HIGHLIGHT_COLORS = [
+    '#FDE047', '#93C5FD', '#86EFAC', '#FCA5A5',
+    '#C4B5FD', '#FDBA74', '#F9A8D4', '#5EEAD4',
+];
+
+// ── i18n ────────────────────────────────────────────────
+const I18N = {
+    es: {
+        bible: 'Biblia', continueReading: 'Continuar leyendo',
+        oldTestament: 'Antiguo Testamento', newTestament: 'Nuevo Testamento',
+        search: 'Buscar', favorites: 'Favoritos', annotation: 'Anotacion',
+        save: 'Guardar', searchPlaceholder: 'Buscar en la Biblia...',
+        searchHint: 'Escribe al menos 3 caracteres para buscar',
+        annotationPlaceholder: 'Escribe tu anotacion...',
+        noFavorites: 'Aun no tienes versiculos favoritos',
+        noResults: 'Sin resultados', chapter: 'Capitulo',
+        selectChapter: 'Selecciona un capitulo',
+        highlightSaved: 'Subrayado guardado', highlightRemoved: 'Subrayado eliminado',
+        favAdded: 'Agregado a favoritos', favRemoved: 'Eliminado de favoritos',
+        annotationSaved: 'Anotacion guardada',
+    },
+    en: {
+        bible: 'Bible', continueReading: 'Continue reading',
+        oldTestament: 'Old Testament', newTestament: 'New Testament',
+        search: 'Search', favorites: 'Favorites', annotation: 'Annotation',
+        save: 'Save', searchPlaceholder: 'Search the Bible...',
+        searchHint: 'Type at least 3 characters to search',
+        annotationPlaceholder: 'Write your annotation...',
+        noFavorites: 'You have no favorite verses yet',
+        noResults: 'No results', chapter: 'Chapter',
+        selectChapter: 'Select a chapter',
+        highlightSaved: 'Highlight saved', highlightRemoved: 'Highlight removed',
+        favAdded: 'Added to favorites', favRemoved: 'Removed from favorites',
+        annotationSaved: 'Annotation saved',
+    },
+};
+
+let currentLang = 'es';
+let booksData = [];
+let currentBook = null;    // { slug, name, abbreviation, total_chapters }
+let currentChapter = 1;
+let currentChapterId = null;
+let selectedVerses = [];   // verse IDs
+let versesData = [];       // current chapter verses from API
+let highlightsMap = {};    // verse_id -> highlight object
+let favoritesSet = new Set(); // verse IDs
+let searchTimeout = null;
+
+function t(key) { return (I18N[currentLang] || I18N.es)[key] || key; }
+
+function applyI18n() {
+    document.querySelectorAll('.t[data-key]').forEach(el => {
+        el.textContent = t(el.dataset.key);
+    });
+    document.querySelectorAll('.t-placeholder[data-placeholder-key]').forEach(el => {
+        el.placeholder = t(el.dataset.placeholderKey);
+    });
+}
+
+function detectLang() {
+    try {
+        const ud = JSON.parse(localStorage.getItem('user_data') || '{}');
+        if (ud.preferred_language && (ud.preferred_language === 'en' || ud.preferred_language.startsWith('en'))) {
+            return 'en';
+        }
+    } catch(e) {}
+    return 'es';
+}
+
+// ── View Routing ────────────────────────────────────────
+function showView(name) {
+    ['home', 'reader', 'search', 'favorites'].forEach(v => {
+        document.getElementById('view-' + v).style.display = v === name ? '' : 'none';
+    });
+    if (name === 'favorites') loadFavorites();
+    if (name === 'search') {
+        setTimeout(() => document.getElementById('bible-search-input').focus(), 100);
+    }
+    if (name === 'home') {
+        clearSelection();
+    }
+    // Scroll to top
+    window.scrollTo(0, 0);
+}
+
+// ── Language Switch ──────────────────────────────────────
+function syncLangChips(lang) {
+    document.querySelectorAll('.bible-lang-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.lang === lang);
+    });
+}
+
+function switchLang(lang) {
+    if (lang === currentLang) return;
+    currentLang = lang;
+    syncLangChips(lang);
+    applyI18n();
+    loadBooks();
+    loadProgress();
+}
+
+function switchLangAndReload(lang) {
+    if (lang === currentLang) return;
+    currentLang = lang;
+    syncLangChips(lang);
+    applyI18n();
+    // Reload books data, then reopen the same chapter in the new language
+    loadBooks().then(() => {
+        if (currentBook) {
+            // Find the equivalent book in new language (same order)
+            const equiv = booksData.find(b => b.order === currentBook.order);
+            if (equiv) {
+                currentBook = equiv;
+                openChapter(currentChapter);
+                return;
+            }
+        }
+        showView('home');
+    });
+    loadProgress();
+}
+
+// ── Load Books ──────────────────────────────────────────
+async function loadBooks() {
+    const atGrid = document.getElementById('books-at');
+    const ntGrid = document.getElementById('books-nt');
+    atGrid.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
+    ntGrid.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
+
+    try {
+        const res = await authFetch(`/api/bible/books/?lang=${currentLang}`);
+        if (!res.ok) throw new Error();
+        booksData = await res.json();
+
+        const atBooks = booksData.filter(b => b.testament === 'AT');
+        const ntBooks = booksData.filter(b => b.testament === 'NT');
+
+        atGrid.innerHTML = atBooks.map(b => `
+            <div class="bible-book-card" onclick="openBook('${b.slug}')">
+                <div class="bible-book-name">${escapeHtml(b.name)}</div>
+                <div class="bible-book-abbr">${escapeHtml(b.abbreviation)}</div>
+            </div>
+        `).join('') || '<div class="bible-empty-state"><p>—</p></div>';
+
+        ntGrid.innerHTML = ntBooks.map(b => `
+            <div class="bible-book-card" onclick="openBook('${b.slug}')">
+                <div class="bible-book-name">${escapeHtml(b.name)}</div>
+                <div class="bible-book-abbr">${escapeHtml(b.abbreviation)}</div>
+            </div>
+        `).join('') || '<div class="bible-empty-state"><p>—</p></div>';
+    } catch(e) {
+        atGrid.innerHTML = '<div class="bible-empty-state"><p>Error loading</p></div>';
+        ntGrid.innerHTML = '';
+    }
+}
+
+// ── Open Book → Chapter Selector ────────────────────────
+function openBook(slug) {
+    const book = booksData.find(b => b.slug === slug);
+    if (!book) return;
+    currentBook = book;
+
+    document.getElementById('chapter-modal-title').textContent = book.name;
+    const grid = document.getElementById('chapter-grid');
+    grid.innerHTML = '';
+    for (let i = 1; i <= book.total_chapters; i++) {
+        grid.innerHTML += `<div class="bible-chapter-cell" onclick="openChapter(${i})">${i}</div>`;
+    }
+    new bootstrap.Modal(document.getElementById('chapterModal')).show();
+}
+
+function openChapterModal() {
+    if (!currentBook) return;
+    const grid = document.getElementById('chapter-grid');
+    document.getElementById('chapter-modal-title').textContent = currentBook.name;
+    grid.innerHTML = '';
+    for (let i = 1; i <= currentBook.total_chapters; i++) {
+        const cls = i === currentChapter ? ' active' : '';
+        grid.innerHTML += `<div class="bible-chapter-cell${cls}" onclick="openChapter(${i})">${i}</div>`;
+    }
+    new bootstrap.Modal(document.getElementById('chapterModal')).show();
+}
+
+// ── Open Chapter → Reader ───────────────────────────────
+async function openChapter(num) {
+    if (!currentBook) return;
+    currentChapter = num;
+    clearSelection();
+
+    // Close modal if open
+    const modal = bootstrap.Modal.getInstance(document.getElementById('chapterModal'));
+    if (modal) modal.hide();
+
+    document.getElementById('reader-title').textContent = `${currentBook.name} ${num}`;
+    showView('reader');
+
+    // Nav buttons
+    document.getElementById('btn-prev-ch').disabled = (num <= 1);
+    document.getElementById('btn-next-ch').disabled = (num >= currentBook.total_chapters);
+
+    const container = document.getElementById('verses-container');
+    container.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
+
+    try {
+        // Load verses, highlights, and favorites in parallel
+        const [versesRes, highlightsRes, favsRes] = await Promise.all([
+            authFetch(`/api/bible/books/${currentBook.slug}/${num}/verses/`),
+            authFetch(`/api/bible/highlights/?chapter=placeholder`),  // will fix below
+            authFetch('/api/bible/favorites/'),
+        ]);
+
+        if (!versesRes.ok) throw new Error();
+        versesData = await versesRes.json();
+
+        // Find the chapter ID from first verse
+        currentChapterId = versesData.length > 0 ? versesData[0].chapter : null;
+
+        // Now load highlights with real chapter ID
+        highlightsMap = {};
+        if (currentChapterId) {
+            const hlRes = await authFetch(`/api/bible/highlights/?chapter=${currentChapterId}`);
+            if (hlRes.ok) {
+                const hls = await hlRes.json();
+                for (const hl of (hls.results || hls)) {
+                    // Map start_verse to highlight (single-verse highlights)
+                    highlightsMap[hl.start_verse] = hl;
+                }
+            }
+        }
+
+        // Build favorites set
+        favoritesSet.clear();
+        if (favsRes.ok) {
+            const favs = await favsRes.json();
+            for (const f of (favs.results || favs)) {
+                favoritesSet.add(f.verse.id);
+            }
+        }
+
+        // Save reading progress
+        if (currentChapterId) {
+            authFetch('/api/bible/progress/save/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chapter_id: currentChapterId }),
+            }).catch(() => {});
+        }
+
+        renderVerses();
+    } catch(e) {
+        container.innerHTML = '<div class="bible-empty-state"><i class="bi bi-exclamation-triangle"></i><p>Error loading</p></div>';
+    }
+}
+
+function renderVerses() {
+    const container = document.getElementById('verses-container');
+    container.innerHTML = versesData.map(v => {
+        const hl = highlightsMap[v.id];
+        const bgStyle = hl ? `background:${hl.color}30;` : '';
+        const isFav = favoritesSet.has(v.id);
+        const favIcon = isFav ? '<i class="bi bi-star-fill bible-verse-fav"></i>' : '';
+        const sel = selectedVerses.includes(v.id) ? ' selected' : '';
+        return `<div class="bible-verse${sel}" data-id="${v.id}" style="${bgStyle}" onclick="toggleVerse(${v.id})">
+            <span class="bible-verse-num">${v.number}</span>${escapeHtml(v.text)}${favIcon}
+        </div>`;
+    }).join('');
+}
+
+// ── Verse Selection ─────────────────────────────────────
+function toggleVerse(id) {
+    const idx = selectedVerses.indexOf(id);
+    if (idx >= 0) {
+        selectedVerses.splice(idx, 1);
+    } else {
+        selectedVerses.push(id);
+    }
+    updateSelectionUI();
+}
+
+function clearSelection() {
+    selectedVerses = [];
+    updateSelectionUI();
+}
+
+function updateSelectionUI() {
+    // Update verse visual state
+    document.querySelectorAll('.bible-verse').forEach(el => {
+        const id = parseInt(el.dataset.id);
+        el.classList.toggle('selected', selectedVerses.includes(id));
+    });
+
+    const bar = document.getElementById('verse-action-bar');
+    if (selectedVerses.length > 0) {
+        bar.style.display = 'flex';
+        // Render color palette if not already
+        if (!document.getElementById('color-palette').children.length) {
+            renderColorPalette();
+        }
+        // Update fav button state
+        const allFav = selectedVerses.every(id => favoritesSet.has(id));
+        const favBtn = document.getElementById('btn-fav-action');
+        favBtn.classList.toggle('active', allFav);
+        favBtn.querySelector('i').className = allFav ? 'bi bi-star-fill' : 'bi bi-star';
+    } else {
+        bar.style.display = 'none';
+    }
+}
+
+function renderColorPalette() {
+    const pal = document.getElementById('color-palette');
+    pal.innerHTML = HIGHLIGHT_COLORS.map(c =>
+        `<div class="bible-color-dot" style="background:${c};" onclick="highlightSelected('${c}')"></div>`
+    ).join('') + `<div class="bible-color-dot" style="background:transparent; border:2px dashed var(--border-color);" onclick="removeHighlightSelected()" title="Remove"><i class="bi bi-x" style="font-size:12px;color:var(--text-muted);"></i></div>`;
+}
+
+// ── Highlight ───────────────────────────────────────────
+async function highlightSelected(color) {
+    for (const verseId of selectedVerses) {
+        // If already highlighted with same color, skip
+        if (highlightsMap[verseId] && highlightsMap[verseId].color === color) continue;
+
+        // If already highlighted with different color, delete first
+        if (highlightsMap[verseId]) {
+            await authFetch(`/api/bible/highlights/${highlightsMap[verseId].id}/`, { method: 'DELETE' });
+            delete highlightsMap[verseId];
+        }
+
+        try {
+            const res = await authFetch('/api/bible/highlights/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    start_verse: verseId,
+                    end_verse: verseId,
+                    color: color,
+                }),
+            });
+            if (res.ok) {
+                const hl = await res.json();
+                highlightsMap[verseId] = { id: hl.id || hl.pk, start_verse: verseId, color: color };
+            }
+        } catch(e) {}
+    }
+    renderVerses();
+    showToast(t('highlightSaved'));
+}
+
+async function removeHighlightSelected() {
+    for (const verseId of selectedVerses) {
+        if (highlightsMap[verseId]) {
+            await authFetch(`/api/bible/highlights/${highlightsMap[verseId].id}/`, { method: 'DELETE' });
+            delete highlightsMap[verseId];
+        }
+    }
+    renderVerses();
+    showToast(t('highlightRemoved'));
+}
+
+// ── Favorites ───────────────────────────────────────────
+async function toggleFavoriteSelected() {
+    for (const verseId of selectedVerses) {
+        try {
+            const res = await authFetch(`/api/bible/favorites/${verseId}/`, { method: 'POST' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.favorited) {
+                    favoritesSet.add(verseId);
+                } else {
+                    favoritesSet.delete(verseId);
+                }
+            }
+        } catch(e) {}
+    }
+    renderVerses();
+    updateSelectionUI();
+    const allFav = selectedVerses.every(id => favoritesSet.has(id));
+    showToast(allFav ? t('favAdded') : t('favRemoved'));
+}
+
+async function loadFavorites() {
+    const list = document.getElementById('favorites-list');
+    list.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
+
+    try {
+        const res = await authFetch('/api/bible/favorites/');
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const favs = data.results || data;
+
+        if (favs.length === 0) {
+            list.innerHTML = `<div class="bible-empty-state"><i class="bi bi-star"></i><p>${t('noFavorites')}</p></div>`;
+            return;
+        }
+
+        list.innerHTML = favs.map(f => `
+            <div class="bible-fav-item" onclick="openVerseFromRef('${f.verse.book_slug}', ${f.verse.chapter_number})">
+                <div class="bible-fav-ref"><i class="bi bi-star-fill me-1"></i>${escapeHtml(f.verse.reference)}</div>
+                <div class="bible-fav-text">${escapeHtml(f.verse.text)}</div>
+            </div>
+        `).join('');
+    } catch(e) {
+        list.innerHTML = '<div class="bible-empty-state"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
+    }
+}
+
+function openVerseFromRef(bookSlug, chapterNum) {
+    const book = booksData.find(b => b.slug === bookSlug);
+    if (book) {
+        currentBook = book;
+        openChapter(chapterNum);
+    }
+}
+
+// ── Annotations ─────────────────────────────────────────
+let annotationHighlightId = null;
+
+function openAnnotationModal() {
+    if (selectedVerses.length === 0) return;
+
+    // Use the first selected verse
+    const verseId = selectedVerses[0];
+    const verse = versesData.find(v => v.id === verseId);
+    const hl = highlightsMap[verseId];
+
+    if (!hl) {
+        // Need to highlight first
+        showToast(currentLang === 'es' ? 'Subraya el versiculo primero' : 'Highlight the verse first');
+        return;
+    }
+
+    annotationHighlightId = hl.id;
+    document.getElementById('annotation-ref').textContent = verse ? verse.reference || `v.${verse.number}` : '';
+    document.getElementById('annotation-text').value = hl.annotation ? hl.annotation.content : '';
+
+    new bootstrap.Modal(document.getElementById('annotationModal')).show();
+}
+
+async function saveAnnotation() {
+    if (!annotationHighlightId) return;
+    const content = document.getElementById('annotation-text').value.trim();
+
+    try {
+        const res = await authFetch(`/api/bible/highlights/${annotationHighlightId}/annotation/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content }),
+        });
+        if (res.ok) {
+            showToast(t('annotationSaved'));
+            bootstrap.Modal.getInstance(document.getElementById('annotationModal')).hide();
+        }
+    } catch(e) {}
+}
+
+// ── Search ──────────────────────────────────────────────
+function setupSearch() {
+    const input = document.getElementById('bible-search-input');
+    input.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        const q = input.value.trim();
+        if (q.length < 3) {
+            document.getElementById('search-results-bible').innerHTML =
+                `<div class="bible-empty-state"><i class="bi bi-search"></i><p>${t('searchHint')}</p></div>`;
+            return;
+        }
+        searchTimeout = setTimeout(() => performBibleSearch(q), 350);
+    });
+}
+
+async function performBibleSearch(query) {
+    const container = document.getElementById('search-results-bible');
+    container.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
+
+    try {
+        const res = await authFetch(`/api/bible/search/?q=${encodeURIComponent(query)}&lang=${currentLang}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const verses = data.results || data;
+
+        if (verses.length === 0) {
+            container.innerHTML = `<div class="bible-empty-state"><i class="bi bi-search"></i><p>${t('noResults')}</p></div>`;
+            return;
+        }
+
+        container.innerHTML = verses.map(v => `
+            <div class="bible-search-result" onclick="openVerseFromRef('${v.book_slug}', ${v.chapter_number})">
+                <div class="bible-search-ref">${escapeHtml(v.reference)}</div>
+                <div class="bible-search-text">${escapeHtml(v.text)}</div>
+            </div>
+        `).join('');
+    } catch(e) {
+        container.innerHTML = '<div class="bible-empty-state"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
+    }
+}
+
+// ── Chapter Navigation ──────────────────────────────────
+function navChapter(delta) {
+    const next = currentChapter + delta;
+    if (next >= 1 && next <= currentBook.total_chapters) {
+        openChapter(next);
+    }
+}
+
+// ── Reading Progress ────────────────────────────────────
+async function loadProgress() {
+    try {
+        const res = await authFetch('/api/bible/progress/');
+        if (!res.ok) return;
+        const data = await res.json();
+        const progress = data.results || data;
+
+        if (progress.length === 0) {
+            document.getElementById('continue-reading').style.display = 'none';
+            return;
+        }
+
+        // Show most recent
+        const latest = progress[0];
+        document.getElementById('continue-reading').style.display = '';
+        document.getElementById('continue-title').textContent =
+            `${latest.book_name} ${latest.chapter_number}`;
+        document.getElementById('continue-meta').textContent =
+            new Date(latest.last_read_at).toLocaleDateString(currentLang === 'es' ? 'es' : 'en');
+
+        // Store for click handler
+        window._continueProgress = latest;
+    } catch(e) {
+        document.getElementById('continue-reading').style.display = 'none';
+    }
+}
+
+function openContinueReading() {
+    const p = window._continueProgress;
+    if (!p) return;
+    const book = booksData.find(b => b.slug === p.book_slug);
+    if (book) {
+        currentBook = book;
+        openChapter(p.chapter_number);
+    }
+}
+
+// ── Init ────────────────────────────────────────────────
+onPageReady(() => {
+    if (!isLoggedIn()) { window.location.href = '/login/'; return; }
+
+    currentLang = detectLang();
+    syncLangChips(currentLang);
+    applyI18n();
+    loadBooks();
+    loadProgress();
+    setupSearch();
+});
+</script>
+{% endblock %}

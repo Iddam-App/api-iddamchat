@@ -13,7 +13,7 @@ class BibleBookSerializer(serializers.ModelSerializer):
     class Meta:
         model = BibleBook
         fields = ['id', 'name', 'abbreviation', 'slug', 'testament',
-                  'order', 'total_chapters']
+                  'order', 'total_chapters', 'language']
 
 
 class BibleChapterSerializer(serializers.ModelSerializer):
@@ -26,10 +26,13 @@ class BibleChapterSerializer(serializers.ModelSerializer):
 
 class BibleVerseSerializer(serializers.ModelSerializer):
     reference = serializers.SerializerMethodField()
+    book_slug = serializers.CharField(source='chapter.book.slug', read_only=True)
+    chapter_number = serializers.IntegerField(source='chapter.number', read_only=True)
 
     class Meta:
         model = BibleVerse
-        fields = ['id', 'chapter', 'number', 'text', 'reference']
+        fields = ['id', 'chapter', 'number', 'text', 'reference',
+                  'book_slug', 'chapter_number']
 
     def get_reference(self, obj):
         return str(obj)
@@ -91,10 +94,13 @@ class FavoriteVerseSerializer(serializers.ModelSerializer):
 
 class ReadingProgressSerializer(serializers.ModelSerializer):
     book_name = serializers.CharField(source='book.name', read_only=True)
+    book_slug = serializers.CharField(source='book.slug', read_only=True)
+    chapter_number = serializers.IntegerField(source='chapter.number', read_only=True)
 
     class Meta:
         model = ReadingProgress
-        fields = ['id', 'book', 'book_name', 'chapter', 'last_read_at']
+        fields = ['id', 'book', 'book_name', 'book_slug', 'chapter',
+                  'chapter_number', 'last_read_at']
 
 
 class StudyNoteSerializer(serializers.ModelSerializer):
