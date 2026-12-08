@@ -64,18 +64,25 @@ class VerseHighlightSerializer(serializers.ModelSerializer):
     tags = serializers.SerializerMethodField()
     start_reference = serializers.StringRelatedField(source='start_verse')
     end_reference = serializers.StringRelatedField(source='end_verse')
+    category_name = serializers.CharField(
+        source='category.name', read_only=True, default=None)
+    category_color = serializers.CharField(
+        source='category.color', read_only=True, default=None)
 
     class Meta:
         model = VerseHighlight
         fields = [
             'id', 'start_verse', 'end_verse', 'start_reference',
-            'end_reference', 'color', 'category', 'annotation',
-            'tags', 'created_at',
+            'end_reference', 'color', 'category', 'category_name',
+            'category_color', 'annotation', 'tags', 'created_at',
         ]
         read_only_fields = ['id', 'created_at']
 
     def get_tags(self, obj):
-        return list(obj.tags.values_list('tag__name', flat=True))
+        return [
+            {'id': ht.tag.id, 'name': ht.tag.name, 'color': ht.tag.color}
+            for ht in obj.tags.select_related('tag')
+        ]
 
 
 class VerseHighlightCreateSerializer(serializers.ModelSerializer):

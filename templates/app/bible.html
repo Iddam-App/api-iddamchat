@@ -5,10 +5,11 @@
 
 {% block content %}
 <div class="feed-container" id="bible-app">
-    <!-- ── Home View ─────────────────────────────────────── -->
+
+    <!-- ═══════════ HOME VIEW ═══════════ -->
     <div id="view-home">
-        <div class="feed-header">
-            <h2><i class="bi bi-book-half me-2"></i><span class="t" data-key="bible">Biblia</span></h2>
+        <div class="feed-header" style="margin-bottom:4px;">
+            <h2><i class="bi bi-book-half me-2"></i><span id="lbl-bible">Biblia</span></h2>
             <div class="bible-lang-switcher" id="lang-switcher">
                 <button class="bible-lang-chip active" data-lang="es" onclick="switchLang('es')">Español</button>
                 <button class="bible-lang-chip" data-lang="en" onclick="switchLang('en')">English</button>
@@ -16,633 +17,1011 @@
         </div>
 
         <!-- Continue Reading -->
-        <div id="continue-reading" style="display:none;">
-            <div class="bible-section-label"><i class="bi bi-bookmark-fill me-1"></i><span class="t" data-key="continueReading">Continuar leyendo</span></div>
-            <div class="bible-continue-card" id="continue-card" onclick="openContinueReading()">
-                <div class="bible-continue-info">
-                    <div class="bible-continue-title" id="continue-title"></div>
-                    <div class="bible-continue-meta" id="continue-meta"></div>
-                </div>
-                <i class="bi bi-arrow-right-circle-fill bible-continue-arrow"></i>
+        <div id="continue-reading" style="display:none;" class="b-continue-card" onclick="openContinueReading()">
+            <div class="b-continue-icon">
+                <i class="bi bi-book"></i>
+            </div>
+            <div class="b-continue-info">
+                <div class="b-continue-label" id="lbl-continueReading">Continuar leyendo</div>
+                <div class="b-continue-title" id="continue-title"></div>
+            </div>
+            <i class="bi bi-chevron-right b-continue-arrow"></i>
+        </div>
+
+        <!-- Reference Picker Button -->
+        <button class="b-ref-picker-btn" onclick="openRefPicker()">
+            <div class="b-ref-icon"><i class="bi bi-book-half"></i></div>
+            <span id="lbl-goTo">Ir a Libro, Capítulo y Versículo...</span>
+            <i class="bi bi-chevron-right" style="margin-left:auto;opacity:0.4;"></i>
+        </button>
+
+        <!-- Quick Actions -->
+        <div class="b-quick-grid">
+            <button class="b-quick-card" onclick="showView('favorites')">
+                <i class="bi bi-star-fill" style="color:#f59e0b;"></i>
+                <span id="lbl-favorites">Favoritos</span>
+            </button>
+            <button class="b-quick-card" onclick="showView('search')">
+                <i class="bi bi-search" style="color:var(--gold);"></i>
+                <span id="lbl-search">Buscar</span>
+            </button>
+            <button class="b-quick-card" onclick="goRandomChapter()">
+                <i class="bi bi-shuffle" style="color:#10b981;"></i>
+                <span id="lbl-random">Aleatorio</span>
+            </button>
+            <button class="b-quick-card" onclick="showView('study-notes')">
+                <i class="bi bi-journal-text" style="color:#6366f1;"></i>
+                <span id="lbl-studyNotes">Notas</span>
+            </button>
+        </div>
+
+        <!-- Highlight Categories -->
+        <div class="b-section-card" id="categories-section">
+            <div class="b-section-header">
+                <h3 id="lbl-myHighlighters">Mis destacadores</h3>
+                <button class="b-add-btn" onclick="openCategoryModal()"><i class="bi bi-plus"></i></button>
+            </div>
+            <div id="categories-list" class="b-pills-wrap">
+                <p class="b-hint" id="lbl-createHighlighter">Crea tu primer destacador para colorear versículos</p>
             </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="bible-quick-actions">
-            <button class="bible-quick-btn" onclick="showView('search')">
-                <i class="bi bi-search"></i>
-                <span class="t" data-key="search">Buscar</span>
-            </button>
-            <button class="bible-quick-btn" onclick="showView('favorites')">
-                <i class="bi bi-star-fill"></i>
-                <span class="t" data-key="favorites">Favoritos</span>
-            </button>
+        <!-- Tags -->
+        <div class="b-section-card" id="tags-section">
+            <div class="b-section-header">
+                <h3 id="lbl-myTags">Mis etiquetas</h3>
+                <button class="b-add-btn" onclick="openTagModal()"><i class="bi bi-plus"></i></button>
+            </div>
+            <div id="tags-list" class="b-pills-wrap">
+                <p class="b-hint" id="lbl-createTag">Crea etiquetas para organizar tus versículos</p>
+            </div>
         </div>
 
-        <!-- Books: Old Testament -->
-        <div class="bible-section-label"><i class="bi bi-book me-1"></i><span class="t" data-key="oldTestament">Antiguo Testamento</span></div>
-        <div class="bible-books-grid" id="books-at">
-            <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
+        <!-- Book Filter -->
+        <input type="text" id="book-filter" class="b-filter-input" placeholder="Filtrar libros..." oninput="filterBooks()">
+
+        <!-- AT / NT Tabs -->
+        <div class="b-tabs">
+            <button class="b-tab active" id="tab-at" onclick="switchTab('AT')">Antiguo Testamento</button>
+            <button class="b-tab" id="tab-nt" onclick="switchTab('NT')">Nuevo Testamento</button>
         </div>
 
-        <!-- Books: New Testament -->
-        <div class="bible-section-label"><i class="bi bi-book me-1"></i><span class="t" data-key="newTestament">Nuevo Testamento</span></div>
-        <div class="bible-books-grid" id="books-nt">
+        <!-- Books Grid -->
+        <div class="b-books-grid" id="books-grid">
             <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
         </div>
     </div>
 
-    <!-- ── Reader View ───────────────────────────────────── -->
+    <!-- ═══════════ BOOK DETAIL VIEW (chapter grid) ═══════════ -->
+    <div id="view-book" style="display:none;">
+        <div class="b-nav-header">
+            <button class="b-back-btn" onclick="showView('home')"><i class="bi bi-arrow-left"></i></button>
+            <div class="b-nav-title" id="book-detail-title"></div>
+        </div>
+        <div class="b-chapter-grid" id="book-chapter-grid"></div>
+    </div>
+
+    <!-- ═══════════ READER VIEW ═══════════ -->
     <div id="view-reader" style="display:none;">
-        <div class="bible-reader-header">
-            <button class="bible-back-btn" onclick="showView('home')">
-                <i class="bi bi-arrow-left"></i>
+        <!-- Chapter Nav Bar -->
+        <div class="b-chapter-nav">
+            <button class="b-ch-nav-btn" id="btn-prev-ch" onclick="navChapter(-1)">
+                <i class="bi bi-chevron-left"></i>
+                <span id="prev-ch-label"></span>
             </button>
-            <div class="bible-reader-title" id="reader-title" onclick="openChapterModal()"></div>
-            <div class="bible-reader-nav">
-                <button class="bible-nav-btn" id="btn-prev-ch" onclick="navChapter(-1)">
-                    <i class="bi bi-chevron-left"></i>
-                </button>
-                <button class="bible-nav-btn" id="btn-next-ch" onclick="navChapter(1)">
-                    <i class="bi bi-chevron-right"></i>
-                </button>
-            </div>
+            <button class="b-ch-nav-center" onclick="openChapterFromReader()">
+                <span id="reader-title"></span>
+                <i class="bi bi-chevron-down" style="font-size:11px;opacity:0.5;"></i>
+            </button>
+            <button class="b-ch-nav-btn" id="btn-next-ch" onclick="navChapter(1)">
+                <span id="next-ch-label"></span>
+                <i class="bi bi-chevron-right"></i>
+            </button>
         </div>
 
-        <!-- Language switcher (also in reader) -->
-        <div class="bible-reader-lang">
+        <!-- Language switcher in reader -->
+        <div class="b-reader-lang">
             <div class="bible-lang-switcher" id="lang-switcher-reader">
                 <button class="bible-lang-chip active" data-lang="es" onclick="switchLangAndReload('es')">Español</button>
                 <button class="bible-lang-chip" data-lang="en" onclick="switchLangAndReload('en')">English</button>
             </div>
         </div>
 
-        <div class="bible-verses-container" id="verses-container">
+        <!-- Hint for new users -->
+        <div class="b-hint-banner" id="reader-hint" style="display:none;">
+            <i class="bi bi-info-circle"></i>
+            <span id="lbl-hint">Toca versículos para seleccionarlos y destacar, anotar o etiquetar</span>
+        </div>
+
+        <!-- Verses container (Georgia serif) -->
+        <div class="b-verses" id="verses-container">
             <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
         </div>
 
-        <!-- Verse Action Bar (shown when verses selected) -->
-        <div class="bible-action-bar" id="verse-action-bar" style="display:none;">
-            <div class="bible-action-colors" id="color-palette"></div>
-            <div class="bible-action-btns">
-                <button class="bible-action-btn" onclick="toggleFavoriteSelected()" id="btn-fav-action">
-                    <i class="bi bi-star"></i>
+        <!-- Floating Toolbar (shown when verses selected) -->
+        <div class="b-toolbar" id="verse-toolbar" style="display:none;">
+            <div class="b-toolbar-top">
+                <span class="b-toolbar-count" id="toolbar-count"></span>
+                <button class="b-toolbar-close" onclick="clearSelection()"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <!-- Categories as colored pills -->
+            <div class="b-toolbar-cats" id="toolbar-categories"></div>
+            <!-- Action buttons -->
+            <div class="b-toolbar-actions">
+                <button class="b-toolbar-action" onclick="openAnnotationModal()">
+                    <i class="bi bi-chat-left-text"></i> <span id="lbl-note">Nota</span>
                 </button>
-                <button class="bible-action-btn" onclick="openAnnotationModal()">
-                    <i class="bi bi-pencil-square"></i>
+                <button class="b-toolbar-action" onclick="toggleFavoriteSelected()">
+                    <i class="bi bi-star" id="toolbar-fav-icon"></i> <span id="lbl-fav">Favorito</span>
                 </button>
-                <button class="bible-action-btn" onclick="clearSelection()">
-                    <i class="bi bi-x-lg"></i>
+                <button class="b-toolbar-action" onclick="openTagsModal()">
+                    <i class="bi bi-tag"></i> <span id="lbl-tag">Tag</span>
                 </button>
             </div>
+            <!-- Remove highlight -->
+            <button class="b-toolbar-remove" id="btn-remove-hl" style="display:none;" onclick="removeHighlightSelected()">
+                <i class="bi bi-trash3"></i> <span id="lbl-removeHl">Quitar destacado</span>
+            </button>
         </div>
     </div>
 
-    <!-- ── Search View ───────────────────────────────────── -->
+    <!-- ═══════════ SEARCH VIEW ═══════════ -->
     <div id="view-search" style="display:none;">
-        <div class="bible-reader-header">
-            <button class="bible-back-btn" onclick="showView('home')">
-                <i class="bi bi-arrow-left"></i>
-            </button>
-            <div class="bible-search-input-wrap">
+        <div class="b-nav-header">
+            <button class="b-back-btn" onclick="showView('home')"><i class="bi bi-arrow-left"></i></button>
+            <div class="b-search-wrap">
                 <i class="bi bi-search"></i>
-                <input type="text" id="bible-search-input" class="t-placeholder" data-placeholder-key="searchPlaceholder" placeholder="Buscar en la Biblia..." autocomplete="off">
+                <input type="text" id="bible-search-input" placeholder="Buscar en la Biblia..." autocomplete="off">
             </div>
         </div>
         <div id="search-results-bible">
-            <div class="bible-empty-state" id="search-empty">
-                <i class="bi bi-search"></i>
-                <p class="t" data-key="searchHint">Escribe al menos 3 caracteres para buscar</p>
-            </div>
+            <div class="b-empty"><i class="bi bi-search"></i><p id="lbl-searchHint">Escribe al menos 3 caracteres para buscar</p></div>
         </div>
     </div>
 
-    <!-- ── Favorites View ────────────────────────────────── -->
+    <!-- ═══════════ FAVORITES VIEW ═══════════ -->
     <div id="view-favorites" style="display:none;">
-        <div class="bible-reader-header">
-            <button class="bible-back-btn" onclick="showView('home')">
-                <i class="bi bi-arrow-left"></i>
-            </button>
-            <div class="bible-reader-title"><span class="t" data-key="favorites">Favoritos</span></div>
+        <div class="b-nav-header">
+            <button class="b-back-btn" onclick="showView('home')"><i class="bi bi-arrow-left"></i></button>
+            <div class="b-nav-title" id="lbl-favTitle">Favoritos</div>
         </div>
         <div id="favorites-list">
             <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
         </div>
     </div>
+
+    <!-- ═══════════ STUDY NOTES VIEW ═══════════ -->
+    <div id="view-study-notes" style="display:none;">
+        <div class="b-nav-header">
+            <button class="b-back-btn" onclick="showView('home')"><i class="bi bi-arrow-left"></i></button>
+            <div class="b-nav-title" id="lbl-studyNotesTitle">Notas de estudio</div>
+            <button class="b-add-btn" onclick="openStudyNoteModal()" style="margin-left:auto;"><i class="bi bi-plus"></i></button>
+        </div>
+        <div id="study-notes-list">
+            <div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>
+        </div>
+    </div>
 </div>
 
-<!-- ── Chapter Selector Modal ────────────────────────────── -->
-<div class="modal fade" id="chapterModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="chapter-modal-title"></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<!-- ═══════════ MODALS / BOTTOM SHEETS ═══════════ -->
+
+<!-- Reference Picker (3-step bottom sheet) -->
+<div class="b-overlay" id="ref-picker-overlay" style="display:none;" onclick="closeRefPicker()">
+    <div class="b-sheet" onclick="event.stopPropagation()">
+        <div class="b-sheet-header">
+            <button class="b-sheet-back" id="picker-back-btn" style="display:none;" onclick="pickerBack()"><i class="bi bi-arrow-left"></i></button>
+            <h4 id="picker-title">Seleccionar Libro</h4>
+            <button class="b-sheet-close" onclick="closeRefPicker()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="b-sheet-body" id="picker-body">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+</div>
+
+<!-- Category Create/Edit Modal -->
+<div class="b-overlay" id="category-modal" style="display:none;" onclick="closeCategoryModal()">
+    <div class="b-sheet" onclick="event.stopPropagation()">
+        <div class="b-sheet-header">
+            <h4 id="category-modal-title">Nuevo destacador</h4>
+            <button class="b-sheet-close" onclick="closeCategoryModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="b-sheet-body">
+            <input type="text" id="category-name" class="b-input" placeholder="Nombre (ej: Profecía, Apóstoles...)">
+            <p class="b-label" style="margin-top:12px;">Color</p>
+            <div class="b-color-grid" id="category-colors"></div>
+            <div class="b-preview">
+                <span class="b-label">Vista previa:</span>
+                <span class="b-cat-pill" id="category-preview">
+                    <span class="b-cat-dot" id="preview-dot"></span>
+                    <span id="preview-name">Sin nombre</span>
+                </span>
             </div>
-            <div class="modal-body">
-                <div class="bible-chapter-grid" id="chapter-grid"></div>
+            <div class="b-btn-row">
+                <button class="b-btn-primary" onclick="saveCategory()">Crear</button>
+                <button class="b-btn-danger" id="btn-delete-cat" style="display:none;" onclick="deleteCategory()">Eliminar</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ── Annotation Modal ──────────────────────────────────── -->
-<div class="modal fade" id="annotationModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i><span class="t" data-key="annotation">Anotacion</span></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="bible-annotation-ref" id="annotation-ref"></div>
-                <textarea id="annotation-text" rows="4" class="form-control t-placeholder" data-placeholder-key="annotationPlaceholder" placeholder="Escribe tu anotacion..."></textarea>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-gradient btn-sm px-4" onclick="saveAnnotation()" style="border-radius:8px;">
-                    <span class="t" data-key="save">Guardar</span>
-                </button>
+<!-- Tag Create/Edit Modal -->
+<div class="b-overlay" id="tag-modal" style="display:none;" onclick="closeTagModal()">
+    <div class="b-sheet" onclick="event.stopPropagation()">
+        <div class="b-sheet-header">
+            <h4 id="tag-modal-title">Nueva etiqueta</h4>
+            <button class="b-sheet-close" onclick="closeTagModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="b-sheet-body">
+            <input type="text" id="tag-name" class="b-input" placeholder="Nombre (ej: Salvación, Fe...)">
+            <p class="b-label" style="margin-top:12px;">Color</p>
+            <div class="b-color-grid" id="tag-colors"></div>
+            <div class="b-btn-row">
+                <button class="b-btn-primary" onclick="saveTag()">Crear</button>
+                <button class="b-btn-danger" id="btn-delete-tag" style="display:none;" onclick="deleteTag()">Eliminar</button>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Tags Assignment Modal (in reader) -->
+<div class="b-overlay" id="tags-assign-modal" style="display:none;" onclick="closeTagsModal()">
+    <div class="b-sheet" onclick="event.stopPropagation()">
+        <div class="b-sheet-header">
+            <h4>Etiquetas</h4>
+            <button class="b-sheet-close" onclick="closeTagsModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="b-sheet-body" id="tags-assign-body">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+</div>
+
+<!-- Annotation Modal -->
+<div class="b-overlay" id="annotation-modal" style="display:none;" onclick="closeAnnotationModal()">
+    <div class="b-sheet" onclick="event.stopPropagation()">
+        <div class="b-sheet-header">
+            <h4 id="lbl-annotation">Anotación</h4>
+            <button class="b-sheet-close" onclick="closeAnnotationModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="b-sheet-body">
+            <div class="b-annotation-ref" id="annotation-ref"></div>
+            <textarea id="annotation-text" rows="4" class="b-input b-textarea" placeholder="Escribe tu anotación..."></textarea>
+            <div class="b-btn-row">
+                <button class="b-btn-primary" onclick="saveAnnotation()">Guardar</button>
+                <button class="b-btn-danger" id="btn-delete-annotation" style="display:none;" onclick="deleteAnnotation()">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Annotation Popup (read-only view when tapping icon) -->
+<div class="b-overlay b-overlay-light" id="annotation-popup" style="display:none;" onclick="closeAnnotationPopup()">
+    <div class="b-popup" onclick="event.stopPropagation()">
+        <div class="b-popup-header">
+            <span class="b-popup-ref" id="popup-ref"></span>
+            <button class="b-sheet-close" onclick="closeAnnotationPopup()"><i class="bi bi-x"></i></button>
+        </div>
+        <p class="b-popup-text" id="popup-text"></p>
+        <div class="b-popup-tags" id="popup-tags"></div>
+        <button class="b-btn-secondary" onclick="editAnnotationFromPopup()">
+            <i class="bi bi-pencil me-1"></i> Editar
+        </button>
+    </div>
+</div>
+
+<!-- Study Note Modal -->
+<div class="b-overlay" id="study-note-modal" style="display:none;" onclick="closeStudyNoteModal()">
+    <div class="b-sheet" onclick="event.stopPropagation()">
+        <div class="b-sheet-header">
+            <h4 id="study-note-modal-title">Nueva nota de estudio</h4>
+            <button class="b-sheet-close" onclick="closeStudyNoteModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="b-sheet-body">
+            <input type="text" id="study-note-title" class="b-input" placeholder="Título de la nota...">
+            <p class="b-label" style="margin-top:12px;">Categoría (opcional)</p>
+            <div class="b-pills-wrap" id="study-note-cats"></div>
+            <textarea id="study-note-content" rows="5" class="b-input b-textarea" style="margin-top:10px;" placeholder="Escribe tu nota de estudio..."></textarea>
+            <div class="b-btn-row">
+                <button class="b-btn-primary" onclick="saveStudyNote()">Guardar</button>
+                <button class="b-btn-danger" id="btn-delete-study-note" style="display:none;" onclick="deleteStudyNote()">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block scripts %}
 <style>
-/* ── Bible Specific Styles ──────────────────────────────── */
+/* ═══════════ BIBLE INTERFACE STYLES ═══════════ */
+
+/* ── Language Switcher ───────────────────── */
 .bible-lang-switcher {
-    display: flex;
-    gap: 0;
+    display: flex; gap: 0;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    overflow: hidden;
+    border-radius: var(--radius-full); overflow: hidden;
 }
 .bible-lang-chip {
-    background: transparent;
-    border: none;
-    padding: 5px 14px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.15s;
+    background: transparent; border: none;
+    padding: 5px 14px; font-size: 12px; font-weight: 600;
+    color: var(--text-muted); cursor: pointer; transition: all 0.15s;
 }
-.bible-lang-chip.active {
-    background: var(--gold);
-    color: #fff;
+.bible-lang-chip.active { background: var(--gold); color: #fff; }
+
+/* ── Continue Reading Card (gradient) ──── */
+.b-continue-card {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    border-radius: var(--radius-lg); padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: all 0.15s; margin-bottom: 10px;
 }
-.bible-reader-lang {
-    display: flex;
-    justify-content: center;
-    padding: 0 0 10px;
+.b-continue-card:active { transform: scale(0.98); }
+.b-continue-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: rgba(255,255,255,0.2); display: flex;
+    align-items: center; justify-content: center;
+    color: #fff; font-size: 18px; flex-shrink: 0;
+}
+.b-continue-info { flex: 1; }
+.b-continue-label { font-size: 12px; color: rgba(255,255,255,0.8); font-weight: 500; }
+.b-continue-title { font-size: 14px; color: #fff; font-weight: 600; }
+.b-continue-arrow { font-size: 16px; color: rgba(255,255,255,0.5); }
+
+/* ── Reference Picker Button ─────────── */
+.b-ref-picker-btn {
+    width: 100%; background: var(--card-bg);
+    border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+    padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: all 0.15s; margin-bottom: 10px;
+    font-size: 13px; color: var(--text-muted); font-weight: 500;
+}
+.b-ref-picker-btn:active { transform: scale(0.99); }
+.b-ref-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(217,119,6,0.12); display: flex;
+    align-items: center; justify-content: center;
+    color: #d97706; font-size: 16px; flex-shrink: 0;
 }
 
-.bible-section-label {
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--text-muted);
-    padding: 16px 0 8px;
+/* ── Quick Actions Grid ──────────────── */
+.b-quick-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 6px; margin-bottom: 10px;
 }
+.b-quick-card {
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: var(--radius-md); padding: 10px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; transition: all 0.15s; font-size: 10px;
+    font-weight: 600; color: var(--text-muted);
+}
+.b-quick-card:active { transform: scale(0.95); }
+.b-quick-card i { font-size: 18px; }
 
-.bible-quick-actions {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 8px;
+/* ── Section Cards ───────────────────── */
+.b-section-card {
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg); padding: 14px; margin-bottom: 10px;
 }
-.bible-quick-btn {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-color);
-    background: var(--card-bg);
-    color: var(--text-secondary);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.bible-quick-btn:active { transform: scale(0.97); }
-.bible-quick-btn i { font-size: 16px; color: var(--gold); }
-
-/* ── Books Grid ──────────────────────────────────────────── */
-.bible-books-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-    gap: 6px;
-    margin-bottom: 12px;
-}
-.bible-book-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    padding: 10px 6px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.15s;
-    text-decoration: none;
-    color: inherit;
-}
-.bible-book-card:active { transform: scale(0.95); }
-.bible-book-card:hover { border-color: var(--gold); }
-.bible-book-name {
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.bible-book-abbr {
-    font-size: 10px;
-    color: var(--text-muted);
-    margin-top: 2px;
-}
-
-/* ── Continue Reading Card ───────────────────────────────── */
-.bible-continue-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-left: 3px solid var(--gold);
-    border-radius: var(--radius-md);
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    transition: all 0.15s;
-    margin-bottom: 12px;
-}
-.bible-continue-card:active { transform: scale(0.98); }
-.bible-continue-title { font-weight: 600; font-size: 15px; color: var(--text-primary); }
-.bible-continue-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-.bible-continue-arrow { font-size: 22px; color: var(--gold); }
-
-/* ── Reader ──────────────────────────────────────────────── */
-.bible-reader-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 0 12px;
-    position: sticky;
-    top: 56px;
-    background: var(--body-bg);
-    z-index: 10;
-}
-.bible-back-btn {
-    background: none;
-    border: none;
-    font-size: 20px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: var(--radius-sm);
-}
-.bible-back-btn:active { background: var(--hover-bg); }
-.bible-reader-title {
-    flex: 1;
-    font-weight: 700;
-    font-size: 16px;
-    color: var(--text-primary);
-    cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.bible-reader-nav { display: flex; gap: 4px; }
-.bible-nav-btn {
-    background: var(--hover-bg);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    width: 34px;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: var(--text-secondary);
-    font-size: 16px;
-}
-.bible-nav-btn:active { transform: scale(0.9); }
-.bible-nav-btn:disabled { opacity: 0.3; pointer-events: none; }
-
-/* ── Verses ──────────────────────────────────────────────── */
-.bible-verses-container {
-    padding-bottom: 80px;
-}
-.bible-verse {
-    padding: 6px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 0.15s;
-    line-height: 1.65;
-    font-size: 15px;
-    color: var(--text-primary);
-    position: relative;
-}
-.bible-verse:active { opacity: 0.8; }
-.bible-verse.selected {
-    background: rgba(139, 115, 85, 0.12) !important;
-    outline: 2px solid var(--gold);
-    outline-offset: -2px;
-}
-.bible-verse-num {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--gold);
-    vertical-align: super;
-    margin-right: 3px;
-    user-select: none;
-}
-.bible-verse-fav {
-    font-size: 10px;
-    color: #f59e0b;
-    margin-left: 2px;
-}
-
-/* ── Verse Action Bar ────────────────────────────────────── */
-.bible-action-bar {
-    position: fixed;
-    bottom: 70px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    padding: 10px 16px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    box-shadow: var(--shadow-lg);
-    z-index: 100;
-    max-width: 92vw;
-    animation: slideUp 0.2s var(--ease-out);
-}
-@keyframes slideUp {
-    from { transform: translateX(-50%) translateY(20px); opacity: 0; }
-    to { transform: translateX(-50%) translateY(0); opacity: 1; }
-}
-.bible-action-colors {
-    display: flex;
-    gap: 6px;
-    flex-wrap: nowrap;
-}
-.bible-color-dot {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-    transition: all 0.15s;
-    flex-shrink: 0;
-}
-.bible-color-dot:active { transform: scale(0.85); }
-.bible-color-dot.active { border-color: var(--text-primary); transform: scale(1.15); }
-.bible-action-btns {
-    display: flex;
-    gap: 4px;
-    border-left: 1px solid var(--border-color);
-    padding-left: 10px;
-    margin-left: 2px;
-}
-.bible-action-btn {
-    background: none;
-    border: none;
-    font-size: 18px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    padding: 4px 6px;
-    border-radius: 6px;
-}
-.bible-action-btn:active { background: var(--hover-bg); }
-.bible-action-btn.active i { color: #f59e0b; }
-
-/* ── Search ──────────────────────────────────────────────── */
-.bible-search-input-wrap {
-    flex: 1;
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-.bible-search-input-wrap i {
-    position: absolute;
-    left: 12px;
-    color: var(--text-muted);
-    font-size: 14px;
-}
-.bible-search-input-wrap input {
-    width: 100%;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    padding: 8px 12px 8px 34px;
-    background: var(--input-bg);
-    color: var(--text-primary);
-    font-size: 14px;
-    outline: none;
-}
-.bible-search-input-wrap input:focus { border-color: var(--gold); }
-
-.bible-search-result {
-    padding: 12px;
-    border-bottom: 1px solid var(--border-color);
-    cursor: pointer;
-    transition: background 0.15s;
-}
-.bible-search-result:active { background: var(--hover-bg); }
-.bible-search-ref {
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--gold);
-    margin-bottom: 4px;
-}
-.bible-search-text {
-    font-size: 14px;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-/* ── Favorites ───────────────────────────────────────────── */
-.bible-fav-item {
-    padding: 12px;
-    border-bottom: 1px solid var(--border-color);
-    cursor: pointer;
-    transition: background 0.15s;
-}
-.bible-fav-item:active { background: var(--hover-bg); }
-.bible-fav-ref {
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--gold);
-    margin-bottom: 4px;
-}
-.bible-fav-text {
-    font-size: 14px;
-    color: var(--text-secondary);
-    line-height: 1.5;
-}
-
-/* ── Empty State ─────────────────────────────────────────── */
-.bible-empty-state {
-    text-align: center;
-    padding: 40px 20px;
-    color: var(--text-muted);
-}
-.bible-empty-state i { font-size: 40px; display: block; margin-bottom: 12px; opacity: 0.4; }
-.bible-empty-state p { font-size: 14px; }
-
-/* ── Chapter Grid Modal ──────────────────────────────────── */
-.bible-chapter-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-}
-.bible-chapter-cell {
-    aspect-ratio: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-color);
-    background: var(--card-bg);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-primary);
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.bible-chapter-cell:hover { border-color: var(--gold); color: var(--gold); }
-.bible-chapter-cell:active { transform: scale(0.9); }
-.bible-chapter-cell.active {
-    background: var(--gold);
-    color: #fff;
-    border-color: var(--gold);
-}
-
-/* ── Annotation Modal ────────────────────────────────────── */
-.bible-annotation-ref {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--gold);
+.b-section-header {
+    display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 10px;
 }
-#annotationModal .form-control {
-    border-radius: var(--radius-sm);
-    border-color: var(--border-color);
-    background: var(--input-bg);
-    color: var(--text-primary);
-    resize: vertical;
+.b-section-header h3 {
+    font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 0;
+}
+.b-add-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: none;
+    background: var(--hover-bg); color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; transition: all 0.15s;
+}
+.b-add-btn:active { transform: scale(0.9); }
+.b-hint {
+    font-size: 11px; color: var(--text-muted); text-align: center;
+    padding: 6px 0; margin: 0;
+}
+.b-pills-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ── Category & Tag Pills ────────────── */
+.b-cat-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 12px; border-radius: 20px; font-size: 11px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s;
+    border: 1px solid transparent;
+}
+.b-cat-pill:active { transform: scale(0.95); }
+.b-cat-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.b-tag-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 16px; font-size: 11px;
+    font-weight: 500; cursor: pointer; transition: all 0.15s;
+    background: var(--hover-bg); border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+.b-tag-pill:active { transform: scale(0.95); }
+.b-tag-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
 }
 
-/* ── Responsive ──────────────────────────────────────────── */
+/* ── Filter + Tabs ───────────────────── */
+.b-filter-input {
+    width: 100%; padding: 10px 14px; border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg); background: var(--card-bg);
+    color: var(--text-primary); font-size: 13px; outline: none;
+    margin-bottom: 8px;
+}
+.b-filter-input::placeholder { color: var(--text-muted); }
+.b-filter-input:focus { border-color: var(--gold); }
+.b-tabs {
+    display: flex; background: var(--hover-bg);
+    border-radius: var(--radius-lg); padding: 3px; margin-bottom: 10px;
+}
+.b-tab {
+    flex: 1; padding: 8px; text-align: center; border-radius: var(--radius-md);
+    border: none; background: transparent; font-size: 12px;
+    font-weight: 600; color: var(--text-muted); cursor: pointer;
+    transition: all 0.15s;
+}
+.b-tab.active {
+    background: var(--card-bg); color: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* ── Books Grid (3 columns) ──────────── */
+.b-books-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6px; margin-bottom: 20px;
+}
+.b-book-card {
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: var(--radius-md); padding: 10px 6px;
+    text-align: center; cursor: pointer; transition: all 0.15s;
+}
+.b-book-card:active { transform: scale(0.95); }
+.b-book-card:hover { border-color: var(--gold); }
+.b-book-abbr {
+    font-size: 12px; font-weight: 700; display: block;
+}
+.b-book-abbr.at { color: #d97706; }
+.b-book-abbr.nt { color: #6366f1; }
+.b-book-name {
+    font-size: 10px; color: var(--text-secondary);
+    margin-top: 2px; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.b-book-chapters {
+    font-size: 9px; color: var(--text-muted); margin-top: 2px;
+}
+
+/* ── Book Detail (chapter grid) ──────── */
+.b-chapter-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 8px; padding: 10px 0 20px;
+}
+.b-ch-cell {
+    aspect-ratio: 1; display: flex; align-items: center;
+    justify-content: center; border-radius: var(--radius-md);
+    border: 1px solid var(--border-color); background: var(--card-bg);
+    font-size: 16px; font-weight: 700; color: var(--text-primary);
+    cursor: pointer; transition: all 0.15s;
+}
+.b-ch-cell:hover { border-color: var(--gold); color: var(--gold); }
+.b-ch-cell:active { transform: scale(0.9); }
+
+/* ── Nav Header ──────────────────────── */
+.b-nav-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 0 12px; position: sticky;
+    top: 56px; background: var(--body-bg); z-index: 10;
+}
+.b-back-btn {
+    background: none; border: none; font-size: 20px;
+    color: var(--text-secondary); cursor: pointer;
+    padding: 4px 8px; border-radius: var(--radius-sm);
+}
+.b-back-btn:active { background: var(--hover-bg); }
+.b-nav-title {
+    flex: 1; font-weight: 700; font-size: 16px;
+    color: var(--text-primary); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ── Chapter Navigation Bar ──────────── */
+.b-chapter-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--border-color);
+    position: sticky; top: 56px; background: var(--body-bg); z-index: 10;
+}
+.b-ch-nav-btn {
+    display: flex; align-items: center; gap: 2px;
+    background: none; border: none; font-size: 12px;
+    color: var(--text-muted); cursor: pointer; padding: 6px 4px;
+    transition: all 0.15s;
+}
+.b-ch-nav-btn:hover { color: var(--gold); }
+.b-ch-nav-btn:disabled { opacity: 0.3; pointer-events: none; }
+.b-ch-nav-center {
+    display: flex; align-items: center; gap: 4px;
+    background: none; border: none; font-weight: 700;
+    font-size: 15px; color: var(--text-primary);
+    cursor: pointer; padding: 6px 10px; border-radius: var(--radius-md);
+}
+.b-ch-nav-center:active { background: var(--hover-bg); }
+
+.b-reader-lang {
+    display: flex; justify-content: center; padding: 8px 0 0;
+}
+
+/* ── Hint Banner ─────────────────────── */
+.b-hint-banner {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(217,119,6,0.08); border: 1px solid rgba(217,119,6,0.2);
+    border-radius: var(--radius-md); padding: 8px 12px;
+    margin: 10px 0 0; font-size: 11px; color: #d97706;
+}
+
+/* ── Verses (Georgia serif) ──────────── */
+.b-verses {
+    padding: 20px 4px 100px; font-family: 'Georgia', 'Times New Roman', serif;
+    line-height: 2; font-size: 1.05rem; color: var(--text-primary);
+}
+.b-verse-num {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 11px; font-weight: 700; color: var(--gold);
+    vertical-align: super; margin-right: 2px; user-select: none;
+}
+.b-verse-span {
+    cursor: pointer; transition: background 0.15s;
+    border-radius: 3px; padding: 1px 2px; position: relative;
+}
+.b-verse-span.selected {
+    background: rgba(139,115,85,0.18) !important;
+    outline: 2px solid var(--gold); outline-offset: -1px;
+    border-radius: 4px;
+}
+.b-verse-icon {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 10px; vertical-align: super; margin-left: 1px;
+    cursor: pointer; display: inline-flex; align-items: center; opacity: 0.8;
+}
+.b-verse-icon:hover { opacity: 1; }
+.b-verse-icon.fav { color: #f59e0b; }
+.b-verse-icon.note { color: #d97706; }
+
+/* ── Floating Toolbar ────────────────── */
+.b-toolbar {
+    position: fixed; bottom: 70px; left: 10px; right: 10px;
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg); padding: 12px;
+    box-shadow: var(--shadow-lg); z-index: 100;
+    animation: b-slideUp 0.2s var(--ease-out);
+    max-width: 420px; margin: 0 auto;
+}
+@keyframes b-slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+.b-toolbar-top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+}
+.b-toolbar-count {
+    font-size: 11px; color: var(--text-muted); font-weight: 500;
+}
+.b-toolbar-close {
+    width: 24px; height: 24px; border-radius: 6px; border: none;
+    background: none; color: var(--text-muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+}
+.b-toolbar-close:active { background: var(--hover-bg); }
+.b-toolbar-cats {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+}
+.b-toolbar-cat {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 18px; border: 1px solid;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+}
+.b-toolbar-cat:active { transform: scale(0.93); }
+.b-toolbar-cat-new {
+    display: flex; align-items: center; gap: 3px;
+    padding: 5px 10px; border-radius: 18px;
+    border: 1px dashed var(--border-color);
+    font-size: 11px; color: var(--text-muted); cursor: pointer;
+    background: transparent; transition: all 0.15s;
+}
+.b-toolbar-cat-new:active { background: var(--hover-bg); }
+.b-toolbar-actions {
+    display: flex; gap: 6px;
+}
+.b-toolbar-action {
+    flex: 1; padding: 8px; border-radius: var(--radius-md);
+    border: none; background: var(--hover-bg);
+    color: var(--text-secondary); font-size: 11px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: 4px; transition: all 0.15s;
+}
+.b-toolbar-action:active { transform: scale(0.95); }
+.b-toolbar-action i { font-size: 14px; }
+.b-toolbar-remove {
+    width: 100%; margin-top: 8px; padding: 7px; border-radius: var(--radius-md);
+    border: none; background: rgba(239,68,68,0.08);
+    color: #ef4444; font-size: 11px; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.b-toolbar-remove:active { background: rgba(239,68,68,0.15); }
+
+/* ── Search ──────────────────────────── */
+.b-search-wrap {
+    flex: 1; position: relative; display: flex; align-items: center;
+}
+.b-search-wrap > i {
+    position: absolute; left: 12px; color: var(--text-muted); font-size: 14px;
+}
+.b-search-wrap input {
+    width: 100%; border: 1px solid var(--border-color);
+    border-radius: var(--radius-full); padding: 8px 12px 8px 34px;
+    background: var(--input-bg); color: var(--text-primary);
+    font-size: 14px; outline: none;
+}
+.b-search-wrap input:focus { border-color: var(--gold); }
+
+/* ── Results / Favorites Items ───────── */
+.b-result-item {
+    padding: 12px; border-bottom: 1px solid var(--border-color);
+    cursor: pointer; transition: background 0.15s;
+}
+.b-result-item:active { background: var(--hover-bg); }
+.b-result-ref {
+    font-size: 12px; font-weight: 600; color: var(--gold); margin-bottom: 4px;
+    display: flex; align-items: center; gap: 4px;
+}
+.b-result-text {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ── Study Notes List ────────────────── */
+.b-note-item {
+    padding: 12px; border-bottom: 1px solid var(--border-color);
+    cursor: pointer; transition: background 0.15s;
+}
+.b-note-item:active { background: var(--hover-bg); }
+.b-note-title {
+    font-size: 14px; font-weight: 600; color: var(--text-primary);
+}
+.b-note-excerpt {
+    font-size: 12px; color: var(--text-muted); margin-top: 2px;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+}
+.b-note-meta {
+    font-size: 10px; color: var(--text-muted); margin-top: 4px;
+    display: flex; align-items: center; gap: 6px;
+}
+.b-note-cat-badge {
+    font-size: 9px; font-weight: 600; padding: 2px 6px;
+    border-radius: 10px;
+}
+
+/* ── Empty State ─────────────────────── */
+.b-empty {
+    text-align: center; padding: 40px 20px; color: var(--text-muted);
+}
+.b-empty i { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.3; }
+.b-empty p { font-size: 13px; margin: 0; }
+
+/* ── Overlay + Bottom Sheet ──────────── */
+.b-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    z-index: 200; display: flex; align-items: flex-end;
+    justify-content: center; animation: b-fadeIn 0.15s;
+}
+.b-overlay-light { background: rgba(0,0,0,0.25); align-items: center; }
+@keyframes b-fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.b-sheet {
+    background: var(--card-bg); border-radius: 16px 16px 0 0;
+    width: 100%; max-width: 480px; max-height: 85vh;
+    display: flex; flex-direction: column;
+    animation: b-sheetUp 0.2s var(--ease-out);
+}
+@keyframes b-sheetUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+.b-sheet-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 16px 16px 12px; flex-shrink: 0;
+}
+.b-sheet-header h4 {
+    flex: 1; font-size: 15px; font-weight: 700;
+    color: var(--text-primary); margin: 0;
+}
+.b-sheet-back, .b-sheet-close {
+    width: 32px; height: 32px; border-radius: 8px;
+    border: none; background: none; color: var(--text-muted);
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; font-size: 16px;
+}
+.b-sheet-back:active, .b-sheet-close:active { background: var(--hover-bg); }
+.b-sheet-body {
+    flex: 1; overflow-y: auto; padding: 0 16px 20px; min-height: 0;
+}
+
+/* ── Popup (centered card) ───────────── */
+.b-popup {
+    background: var(--card-bg); border-radius: var(--radius-lg);
+    padding: 16px; width: 90%; max-width: 340px;
+    box-shadow: var(--shadow-lg);
+    animation: b-popIn 0.2s var(--ease-out);
+}
+@keyframes b-popIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+.b-popup-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+}
+.b-popup-ref { font-size: 11px; font-weight: 600; color: var(--gold); }
+.b-popup-text {
+    font-size: 13px; color: var(--text-secondary);
+    line-height: 1.6; white-space: pre-wrap; margin: 0 0 8px;
+}
+.b-popup-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+
+/* ── Form Elements ───────────────────── */
+.b-input {
+    width: 100%; padding: 10px 14px; border: 1px solid var(--border-color);
+    border-radius: var(--radius-md); background: var(--input-bg);
+    color: var(--text-primary); font-size: 13px; outline: none;
+}
+.b-input:focus { border-color: var(--gold); }
+.b-input::placeholder { color: var(--text-muted); }
+.b-textarea { resize: vertical; font-family: inherit; }
+.b-label {
+    font-size: 11px; color: var(--text-muted); font-weight: 500;
+    margin-bottom: 6px;
+}
+.b-color-grid {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
+}
+.b-color-swatch {
+    width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent;
+    cursor: pointer; transition: all 0.15s;
+}
+.b-color-swatch:active { transform: scale(0.9); }
+.b-color-swatch.active { border-color: var(--text-primary); transform: scale(1.1); }
+.b-preview {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border: 1px solid var(--border-color);
+    border-radius: var(--radius-md); background: var(--hover-bg);
+    margin-top: 12px;
+}
+.b-btn-row { display: flex; gap: 8px; margin-top: 14px; }
+.b-btn-primary {
+    flex: 1; padding: 10px; border-radius: var(--radius-md);
+    border: none; background: var(--gold); color: #fff;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+}
+.b-btn-primary:active { transform: scale(0.98); }
+.b-btn-primary:disabled { opacity: 0.5; }
+.b-btn-danger {
+    padding: 10px 16px; border-radius: var(--radius-md);
+    border: none; background: rgba(239,68,68,0.08);
+    color: #ef4444; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s;
+}
+.b-btn-danger:active { background: rgba(239,68,68,0.15); }
+.b-btn-secondary {
+    width: 100%; padding: 8px; border-radius: var(--radius-md);
+    border: none; background: var(--hover-bg);
+    color: var(--text-secondary); font-size: 12px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: 4px;
+}
+.b-btn-secondary:active { background: var(--border-color); }
+.b-annotation-ref {
+    font-size: 12px; font-weight: 600; color: var(--gold); margin-bottom: 8px;
+}
+
+/* ── Picker Grids ────────────────────── */
+.b-picker-books {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6px; max-height: 55vh; overflow-y: auto;
+}
+.b-picker-book {
+    background: var(--hover-bg); border: 1px solid var(--border-color);
+    border-radius: var(--radius-md); padding: 8px 4px; text-align: center;
+    cursor: pointer; transition: all 0.15s;
+}
+.b-picker-book:active { transform: scale(0.95); }
+.b-picker-nums {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 6px; max-height: 60vh; overflow-y: auto;
+}
+.b-picker-num {
+    aspect-ratio: 1; display: flex; align-items: center;
+    justify-content: center; border-radius: var(--radius-md);
+    border: 1px solid var(--border-color); background: var(--hover-bg);
+    font-size: 15px; font-weight: 700; color: var(--text-primary);
+    cursor: pointer; transition: all 0.15s;
+}
+.b-picker-num:hover { border-color: var(--gold); }
+.b-picker-num:active { transform: scale(0.9); }
+
+/* ── Tags Assign List ────────────────── */
+.b-tag-assign-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; border: 1px solid var(--border-color);
+    border-radius: var(--radius-md); margin-bottom: 6px;
+    cursor: pointer; transition: all 0.15s;
+}
+.b-tag-assign-item.assigned {
+    background: var(--hover-bg); border-color: var(--gold);
+}
+.b-tag-assign-item:active { transform: scale(0.98); }
+
+/* ── Responsive ──────────────────────── */
 @media (max-width: 400px) {
-    .bible-books-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
-    .bible-action-bar { padding: 8px 10px; gap: 6px; }
-    .bible-color-dot { width: 22px; height: 22px; }
+    .b-books-grid { grid-template-columns: repeat(3, 1fr); }
+    .b-toolbar { left: 6px; right: 6px; padding: 10px; }
+    .b-quick-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 }
 </style>
 
 <script>
 // ═══════════════════════════════════════════════════════════
-// Bible Study Interface
+// Bible Study Interface — IddamChat
 // ═══════════════════════════════════════════════════════════
 
-const HIGHLIGHT_COLORS = [
+const PRESET_COLORS = [
     '#FDE047', '#93C5FD', '#86EFAC', '#FCA5A5',
     '#C4B5FD', '#FDBA74', '#F9A8D4', '#5EEAD4',
+    '#F87171', '#38BDF8', '#4ADE80', '#A78BFA',
 ];
 
-// ── i18n ────────────────────────────────────────────────
+// ── i18n ────────────────────────────────────────────
 const I18N = {
     es: {
         bible: 'Biblia', continueReading: 'Continuar leyendo',
-        oldTestament: 'Antiguo Testamento', newTestament: 'Nuevo Testamento',
-        search: 'Buscar', favorites: 'Favoritos', annotation: 'Anotacion',
-        save: 'Guardar', searchPlaceholder: 'Buscar en la Biblia...',
+        goTo: 'Ir a Libro, Capítulo y Versículo...',
+        favorites: 'Favoritos', search: 'Buscar', random: 'Aleatorio',
+        studyNotes: 'Notas', myHighlighters: 'Mis destacadores',
+        myTags: 'Mis etiquetas',
+        createHighlighter: 'Crea tu primer destacador para colorear versículos',
+        createTag: 'Crea etiquetas para organizar tus versículos',
+        hint: 'Toca versículos para seleccionarlos y destacar, anotar o etiquetar',
         searchHint: 'Escribe al menos 3 caracteres para buscar',
-        annotationPlaceholder: 'Escribe tu anotacion...',
-        noFavorites: 'Aun no tienes versiculos favoritos',
-        noResults: 'Sin resultados', chapter: 'Capitulo',
-        selectChapter: 'Selecciona un capitulo',
-        highlightSaved: 'Subrayado guardado', highlightRemoved: 'Subrayado eliminado',
+        note: 'Nota', fav: 'Favorito', tag: 'Tag',
+        removeHl: 'Quitar destacado', annotation: 'Anotación',
+        save: 'Guardar', create: 'Crear', update: 'Actualizar', delete: 'Eliminar',
+        noFavorites: 'Aún no tienes versículos favoritos',
+        noResults: 'Sin resultados', noNotes: 'Aún no tienes notas de estudio',
+        selectBook: 'Seleccionar Libro', chapter: 'Capítulo', verse: 'Versículo',
+        goToChapterStart: 'Ir al inicio del capítulo',
+        orSelectVerse: 'O selecciona un versículo:',
+        filterBooks: 'Filtrar libros...', newHighlighter: 'Nuevo destacador',
+        editHighlighter: 'Editar destacador', newTag: 'Nueva etiqueta',
+        editTag: 'Editar etiqueta', newStudyNote: 'Nueva nota de estudio',
+        editStudyNote: 'Editar nota de estudio', studyNotesTitle: 'Notas de estudio',
+        favTitle: 'Favoritos', cap: 'cap',
+        highlightSaved: 'Destacado guardado', highlightRemoved: 'Destacado eliminado',
         favAdded: 'Agregado a favoritos', favRemoved: 'Eliminado de favoritos',
-        annotationSaved: 'Anotacion guardada',
+        annotationSaved: 'Anotación guardada', categorySaved: 'Destacador guardado',
+        tagSaved: 'Etiqueta guardada', noteSaved: 'Nota guardada',
+        highlightFirst: 'Destaca el versículo primero',
     },
     en: {
         bible: 'Bible', continueReading: 'Continue reading',
-        oldTestament: 'Old Testament', newTestament: 'New Testament',
-        search: 'Search', favorites: 'Favorites', annotation: 'Annotation',
-        save: 'Save', searchPlaceholder: 'Search the Bible...',
+        goTo: 'Go to Book, Chapter and Verse...',
+        favorites: 'Favorites', search: 'Search', random: 'Random',
+        studyNotes: 'Notes', myHighlighters: 'My highlighters',
+        myTags: 'My tags',
+        createHighlighter: 'Create your first highlighter to color verses',
+        createTag: 'Create tags to organize your verses',
+        hint: 'Tap verses to select and highlight, annotate or tag them',
         searchHint: 'Type at least 3 characters to search',
-        annotationPlaceholder: 'Write your annotation...',
+        note: 'Note', fav: 'Favorite', tag: 'Tag',
+        removeHl: 'Remove highlight', annotation: 'Annotation',
+        save: 'Save', create: 'Create', update: 'Update', delete: 'Delete',
         noFavorites: 'You have no favorite verses yet',
-        noResults: 'No results', chapter: 'Chapter',
-        selectChapter: 'Select a chapter',
+        noResults: 'No results', noNotes: 'You have no study notes yet',
+        selectBook: 'Select Book', chapter: 'Chapter', verse: 'Verse',
+        goToChapterStart: 'Go to chapter start',
+        orSelectVerse: 'Or select a verse:',
+        filterBooks: 'Filter books...', newHighlighter: 'New highlighter',
+        editHighlighter: 'Edit highlighter', newTag: 'New tag',
+        editTag: 'Edit tag', newStudyNote: 'New study note',
+        editStudyNote: 'Edit study note', studyNotesTitle: 'Study notes',
+        favTitle: 'Favorites', cap: 'ch',
         highlightSaved: 'Highlight saved', highlightRemoved: 'Highlight removed',
         favAdded: 'Added to favorites', favRemoved: 'Removed from favorites',
-        annotationSaved: 'Annotation saved',
+        annotationSaved: 'Annotation saved', categorySaved: 'Highlighter saved',
+        tagSaved: 'Tag saved', noteSaved: 'Note saved',
+        highlightFirst: 'Highlight the verse first',
     },
 };
 
 let currentLang = 'es';
 let booksData = [];
-let currentBook = null;    // { slug, name, abbreviation, total_chapters }
+let categoriesData = [];
+let tagsData = [];
+let currentBook = null;
 let currentChapter = 1;
 let currentChapterId = null;
-let selectedVerses = [];   // verse IDs
-let versesData = [];       // current chapter verses from API
-let highlightsMap = {};    // verse_id -> highlight object
-let favoritesSet = new Set(); // verse IDs
+let currentTab = 'AT';
+let selectedVerses = [];
+let versesData = [];
+let highlightsMap = {};   // verseId -> highlight obj
+let favoritesSet = new Set();
 let searchTimeout = null;
+let activeHighlightId = null;
+
+// Editing state
+let editingCategoryId = null;
+let editingCategoryColor = '#FDE047';
+let editingTagId = null;
+let editingTagColor = '#93C5FD';
+let editingStudyNoteId = null;
+let popupHighlightVerseId = null;
 
 function t(key) { return (I18N[currentLang] || I18N.es)[key] || key; }
 
 function applyI18n() {
-    document.querySelectorAll('.t[data-key]').forEach(el => {
-        el.textContent = t(el.dataset.key);
-    });
-    document.querySelectorAll('.t-placeholder[data-placeholder-key]').forEach(el => {
-        el.placeholder = t(el.dataset.placeholderKey);
-    });
+    const map = {
+        'lbl-bible': 'bible', 'lbl-continueReading': 'continueReading',
+        'lbl-goTo': 'goTo', 'lbl-favorites': 'favorites',
+        'lbl-search': 'search', 'lbl-random': 'random',
+        'lbl-studyNotes': 'studyNotes', 'lbl-myHighlighters': 'myHighlighters',
+        'lbl-myTags': 'myTags', 'lbl-createHighlighter': 'createHighlighter',
+        'lbl-createTag': 'createTag', 'lbl-hint': 'hint',
+        'lbl-searchHint': 'searchHint', 'lbl-note': 'note',
+        'lbl-fav': 'fav', 'lbl-tag': 'tag',
+        'lbl-removeHl': 'removeHl', 'lbl-annotation': 'annotation',
+        'lbl-favTitle': 'favTitle', 'lbl-studyNotesTitle': 'studyNotesTitle',
+    };
+    for (const [id, key] of Object.entries(map)) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t(key);
+    }
+    const filterInput = document.getElementById('book-filter');
+    if (filterInput) filterInput.placeholder = t('filterBooks');
+    const searchInput = document.getElementById('bible-search-input');
+    if (searchInput) searchInput.placeholder = currentLang === 'es' ? 'Buscar en la Biblia...' : 'Search the Bible...';
 }
 
 function detectLang() {
     try {
         const ud = JSON.parse(localStorage.getItem('user_data') || '{}');
-        if (ud.preferred_language && (ud.preferred_language === 'en' || ud.preferred_language.startsWith('en'))) {
-            return 'en';
-        }
+        if (ud.preferred_language && ud.preferred_language.startsWith('en')) return 'en';
     } catch(e) {}
     return 'es';
 }
 
-// ── View Routing ────────────────────────────────────────
+// ── View Routing ────────────────────────────────────
 function showView(name) {
-    ['home', 'reader', 'search', 'favorites'].forEach(v => {
-        document.getElementById('view-' + v).style.display = v === name ? '' : 'none';
+    const views = ['home', 'book', 'reader', 'search', 'favorites', 'study-notes'];
+    views.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.style.display = v === name ? '' : 'none';
     });
     if (name === 'favorites') loadFavorites();
-    if (name === 'search') {
-        setTimeout(() => document.getElementById('bible-search-input').focus(), 100);
-    }
-    if (name === 'home') {
-        clearSelection();
-    }
-    // Scroll to top
+    if (name === 'search') setTimeout(() => document.getElementById('bible-search-input').focus(), 100);
+    if (name === 'study-notes') loadStudyNotes();
+    if (name === 'home') clearSelection();
     window.scrollTo(0, 0);
 }
 
-// ── Language Switch ──────────────────────────────────────
+// ── Language ────────────────────────────────────────
 function syncLangChips(lang) {
     document.querySelectorAll('.bible-lang-chip').forEach(c => {
         c.classList.toggle('active', c.dataset.lang === lang);
@@ -652,151 +1031,136 @@ function syncLangChips(lang) {
 function switchLang(lang) {
     if (lang === currentLang) return;
     currentLang = lang;
-    syncLangChips(lang);
-    applyI18n();
-    loadBooks();
-    loadProgress();
+    syncLangChips(lang); applyI18n();
+    loadBooks(); loadProgress();
 }
 
 function switchLangAndReload(lang) {
     if (lang === currentLang) return;
     currentLang = lang;
-    syncLangChips(lang);
-    applyI18n();
-    // Reload books data, then reopen the same chapter in the new language
+    syncLangChips(lang); applyI18n();
     loadBooks().then(() => {
         if (currentBook) {
-            // Find the equivalent book in new language (same order)
             const equiv = booksData.find(b => b.order === currentBook.order);
-            if (equiv) {
-                currentBook = equiv;
-                openChapter(currentChapter);
-                return;
-            }
+            if (equiv) { currentBook = equiv; openChapter(currentChapter); return; }
         }
         showView('home');
     });
-    loadProgress();
 }
 
-// ── Load Books ──────────────────────────────────────────
+// ── Load Books ──────────────────────────────────────
 async function loadBooks() {
-    const atGrid = document.getElementById('books-at');
-    const ntGrid = document.getElementById('books-nt');
-    atGrid.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
-    ntGrid.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
-
+    const grid = document.getElementById('books-grid');
+    grid.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
     try {
         const res = await authFetch(`/api/bible/books/?lang=${currentLang}`);
         if (!res.ok) throw new Error();
         booksData = await res.json();
-
-        const atBooks = booksData.filter(b => b.testament === 'AT');
-        const ntBooks = booksData.filter(b => b.testament === 'NT');
-
-        atGrid.innerHTML = atBooks.map(b => `
-            <div class="bible-book-card" onclick="openBook('${b.slug}')">
-                <div class="bible-book-name">${escapeHtml(b.name)}</div>
-                <div class="bible-book-abbr">${escapeHtml(b.abbreviation)}</div>
-            </div>
-        `).join('') || '<div class="bible-empty-state"><p>—</p></div>';
-
-        ntGrid.innerHTML = ntBooks.map(b => `
-            <div class="bible-book-card" onclick="openBook('${b.slug}')">
-                <div class="bible-book-name">${escapeHtml(b.name)}</div>
-                <div class="bible-book-abbr">${escapeHtml(b.abbreviation)}</div>
-            </div>
-        `).join('') || '<div class="bible-empty-state"><p>—</p></div>';
+        renderBooksGrid();
     } catch(e) {
-        atGrid.innerHTML = '<div class="bible-empty-state"><p>Error loading</p></div>';
-        ntGrid.innerHTML = '';
+        grid.innerHTML = '<div class="b-empty"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
     }
 }
 
-// ── Open Book → Chapter Selector ────────────────────────
-function openBook(slug) {
+function renderBooksGrid() {
+    const grid = document.getElementById('books-grid');
+    const filter = (document.getElementById('book-filter').value || '').toLowerCase();
+    const books = booksData.filter(b => {
+        if (b.testament !== currentTab) return false;
+        if (filter && !b.name.toLowerCase().includes(filter) && !b.abbreviation.toLowerCase().includes(filter)) return false;
+        return true;
+    });
+    if (books.length === 0) {
+        grid.innerHTML = '<div class="b-empty" style="grid-column:1/-1;padding:20px;"><p>—</p></div>';
+        return;
+    }
+    grid.innerHTML = books.map(b => `
+        <div class="b-book-card" onclick="openBookDetail('${b.slug}')">
+            <span class="b-book-abbr ${b.testament === 'AT' ? 'at' : 'nt'}">${escapeHtml(b.abbreviation)}</span>
+            <span class="b-book-name">${escapeHtml(b.name)}</span>
+            <span class="b-book-chapters">${b.total_chapters} ${t('cap')}</span>
+        </div>
+    `).join('');
+}
+
+function filterBooks() { renderBooksGrid(); }
+
+function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('tab-at').classList.toggle('active', tab === 'AT');
+    document.getElementById('tab-nt').classList.toggle('active', tab === 'NT');
+    renderBooksGrid();
+}
+
+// ── Book Detail → Chapter Grid ──────────────────────
+function openBookDetail(slug) {
     const book = booksData.find(b => b.slug === slug);
     if (!book) return;
     currentBook = book;
-
-    document.getElementById('chapter-modal-title').textContent = book.name;
-    const grid = document.getElementById('chapter-grid');
+    document.getElementById('book-detail-title').textContent = book.name;
+    const grid = document.getElementById('book-chapter-grid');
     grid.innerHTML = '';
     for (let i = 1; i <= book.total_chapters; i++) {
-        grid.innerHTML += `<div class="bible-chapter-cell" onclick="openChapter(${i})">${i}</div>`;
+        grid.innerHTML += `<div class="b-ch-cell" onclick="openChapter(${i})">${i}</div>`;
     }
-    new bootstrap.Modal(document.getElementById('chapterModal')).show();
+    showView('book');
 }
 
-function openChapterModal() {
-    if (!currentBook) return;
-    const grid = document.getElementById('chapter-grid');
-    document.getElementById('chapter-modal-title').textContent = currentBook.name;
-    grid.innerHTML = '';
-    for (let i = 1; i <= currentBook.total_chapters; i++) {
-        const cls = i === currentChapter ? ' active' : '';
-        grid.innerHTML += `<div class="bible-chapter-cell${cls}" onclick="openChapter(${i})">${i}</div>`;
-    }
-    new bootstrap.Modal(document.getElementById('chapterModal')).show();
+function openChapterFromReader() {
+    if (currentBook) openBookDetail(currentBook.slug);
 }
 
-// ── Open Chapter → Reader ───────────────────────────────
+// ── Open Chapter → Reader ───────────────────────────
 async function openChapter(num) {
     if (!currentBook) return;
     currentChapter = num;
     clearSelection();
-
-    // Close modal if open
-    const modal = bootstrap.Modal.getInstance(document.getElementById('chapterModal'));
-    if (modal) modal.hide();
-
-    document.getElementById('reader-title').textContent = `${currentBook.name} ${num}`;
     showView('reader');
 
-    // Nav buttons
-    document.getElementById('btn-prev-ch').disabled = (num <= 1);
-    document.getElementById('btn-next-ch').disabled = (num >= currentBook.total_chapters);
+    document.getElementById('reader-title').textContent = `${currentBook.name} ${num}`;
+
+    // Nav labels
+    const prevBtn = document.getElementById('btn-prev-ch');
+    const nextBtn = document.getElementById('btn-next-ch');
+    prevBtn.disabled = (num <= 1);
+    nextBtn.disabled = (num >= currentBook.total_chapters);
+    document.getElementById('prev-ch-label').textContent = num > 1 ? `${currentBook.abbreviation} ${num - 1}` : '';
+    document.getElementById('next-ch-label').textContent = num < currentBook.total_chapters ? `${currentBook.abbreviation} ${num + 1}` : '';
 
     const container = document.getElementById('verses-container');
     container.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
 
     try {
-        // Load verses, highlights, and favorites in parallel
-        const [versesRes, highlightsRes, favsRes] = await Promise.all([
+        const [versesRes, favsRes] = await Promise.all([
             authFetch(`/api/bible/books/${currentBook.slug}/${num}/verses/`),
-            authFetch(`/api/bible/highlights/?chapter=placeholder`),  // will fix below
             authFetch('/api/bible/favorites/'),
         ]);
-
         if (!versesRes.ok) throw new Error();
         versesData = await versesRes.json();
-
-        // Find the chapter ID from first verse
         currentChapterId = versesData.length > 0 ? versesData[0].chapter : null;
 
-        // Now load highlights with real chapter ID
+        // Favorites
+        favoritesSet.clear();
+        if (favsRes.ok) {
+            const favs = await favsRes.json();
+            for (const f of (favs.results || favs)) favoritesSet.add(f.verse.id);
+        }
+
+        // Highlights
         highlightsMap = {};
         if (currentChapterId) {
             const hlRes = await authFetch(`/api/bible/highlights/?chapter=${currentChapterId}`);
             if (hlRes.ok) {
                 const hls = await hlRes.json();
                 for (const hl of (hls.results || hls)) {
-                    // Map start_verse to highlight (single-verse highlights)
-                    highlightsMap[hl.start_verse] = hl;
+                    for (let vid = hl.start_verse; vid <= hl.end_verse; vid++) {
+                        highlightsMap[vid] = hl;
+                    }
                 }
             }
         }
 
-        // Build favorites set
-        favoritesSet.clear();
-        if (favsRes.ok) {
-            const favs = await favsRes.json();
-            for (const f of (favs.results || favs)) {
-                favoritesSet.add(f.verse.id);
-            }
-        }
-
-        // Save reading progress
+        // Save progress
         if (currentChapterId) {
             authFetch('/api/bible/progress/save/', {
                 method: 'POST',
@@ -805,102 +1169,135 @@ async function openChapter(num) {
             }).catch(() => {});
         }
 
+        // Show hint if no highlights
+        const hintEl = document.getElementById('reader-hint');
+        hintEl.style.display = Object.keys(highlightsMap).length === 0 ? 'flex' : 'none';
+
         renderVerses();
     } catch(e) {
-        container.innerHTML = '<div class="bible-empty-state"><i class="bi bi-exclamation-triangle"></i><p>Error loading</p></div>';
+        container.innerHTML = '<div class="b-empty"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
     }
 }
 
 function renderVerses() {
     const container = document.getElementById('verses-container');
-    container.innerHTML = versesData.map(v => {
+    let html = '';
+    for (const v of versesData) {
         const hl = highlightsMap[v.id];
-        const bgStyle = hl ? `background:${hl.color}30;` : '';
-        const isFav = favoritesSet.has(v.id);
-        const favIcon = isFav ? '<i class="bi bi-star-fill bible-verse-fav"></i>' : '';
+        let style = '';
+        if (hl) {
+            const c = hl.category_color || hl.color || '#FDE047';
+            style = `background-color:${c}40;border-radius:4px;padding:1px 3px;`;
+        }
         const sel = selectedVerses.includes(v.id) ? ' selected' : '';
-        return `<div class="bible-verse${sel}" data-id="${v.id}" style="${bgStyle}" onclick="toggleVerse(${v.id})">
-            <span class="bible-verse-num">${v.number}</span>${escapeHtml(v.text)}${favIcon}
-        </div>`;
-    }).join('');
+        const isFav = favoritesSet.has(v.id);
+        const hasAnnotation = hl && hl.annotation;
+
+        html += `<span class="b-verse-span${sel}" data-id="${v.id}" style="${style}" onclick="toggleVerse(${v.id})">`;
+        html += `<sup class="b-verse-num">${v.number}</sup>`;
+        html += escapeHtml(v.text);
+        if (hasAnnotation) {
+            html += `<span class="b-verse-icon note" onclick="event.stopPropagation();showAnnotationPopup(${v.id})" title="Nota"><i class="bi bi-chat-left-fill"></i></span>`;
+        }
+        if (isFav) {
+            html += `<span class="b-verse-icon fav"><i class="bi bi-star-fill"></i></span>`;
+        }
+        html += `</span> `;
+    }
+    container.innerHTML = html;
 }
 
-// ── Verse Selection ─────────────────────────────────────
+// ── Verse Selection ─────────────────────────────────
 function toggleVerse(id) {
     const idx = selectedVerses.indexOf(id);
-    if (idx >= 0) {
-        selectedVerses.splice(idx, 1);
-    } else {
-        selectedVerses.push(id);
-    }
+    if (idx >= 0) selectedVerses.splice(idx, 1);
+    else { selectedVerses.push(id); selectedVerses.sort((a, b) => a - b); }
     updateSelectionUI();
 }
 
 function clearSelection() {
     selectedVerses = [];
+    activeHighlightId = null;
     updateSelectionUI();
 }
 
 function updateSelectionUI() {
-    // Update verse visual state
-    document.querySelectorAll('.bible-verse').forEach(el => {
-        const id = parseInt(el.dataset.id);
-        el.classList.toggle('selected', selectedVerses.includes(id));
+    document.querySelectorAll('.b-verse-span').forEach(el => {
+        el.classList.toggle('selected', selectedVerses.includes(parseInt(el.dataset.id)));
     });
 
-    const bar = document.getElementById('verse-action-bar');
+    const toolbar = document.getElementById('verse-toolbar');
     if (selectedVerses.length > 0) {
-        bar.style.display = 'flex';
-        // Render color palette if not already
-        if (!document.getElementById('color-palette').children.length) {
-            renderColorPalette();
-        }
-        // Update fav button state
+        toolbar.style.display = '';
+        const countLabel = selectedVerses.length + (currentLang === 'es'
+            ? (' versículo' + (selectedVerses.length > 1 ? 's' : ''))
+            : (' verse' + (selectedVerses.length > 1 ? 's' : '')));
+        document.getElementById('toolbar-count').textContent = countLabel;
+
+        // Check if selected verses have a highlight
+        const firstHl = highlightsMap[selectedVerses[0]];
+        activeHighlightId = firstHl ? firstHl.id : null;
+        document.getElementById('btn-remove-hl').style.display = activeHighlightId ? '' : 'none';
+
+        // Fav icon
         const allFav = selectedVerses.every(id => favoritesSet.has(id));
-        const favBtn = document.getElementById('btn-fav-action');
-        favBtn.classList.toggle('active', allFav);
-        favBtn.querySelector('i').className = allFav ? 'bi bi-star-fill' : 'bi bi-star';
+        const favIcon = document.getElementById('toolbar-fav-icon');
+        favIcon.className = allFav ? 'bi bi-star-fill' : 'bi bi-star';
+
+        renderToolbarCategories();
     } else {
-        bar.style.display = 'none';
+        toolbar.style.display = 'none';
     }
 }
 
-function renderColorPalette() {
-    const pal = document.getElementById('color-palette');
-    pal.innerHTML = HIGHLIGHT_COLORS.map(c =>
-        `<div class="bible-color-dot" style="background:${c};" onclick="highlightSelected('${c}')"></div>`
-    ).join('') + `<div class="bible-color-dot" style="background:transparent; border:2px dashed var(--border-color);" onclick="removeHighlightSelected()" title="Remove"><i class="bi bi-x" style="font-size:12px;color:var(--text-muted);"></i></div>`;
+function renderToolbarCategories() {
+    const container = document.getElementById('toolbar-categories');
+    let html = '';
+    for (const cat of categoriesData) {
+        html += `<button class="b-toolbar-cat" style="background:${cat.color}33;border-color:${cat.color}66;color:var(--text-primary);" onclick="applyHighlightCategory(${cat.id},'${cat.color}')">
+            <span style="width:10px;height:10px;border-radius:50%;background:${cat.color};flex-shrink:0;"></span>
+            ${escapeHtml(cat.name)}
+        </button>`;
+    }
+    html += `<button class="b-toolbar-cat-new" onclick="openCategoryModal()"><i class="bi bi-plus"></i> ${currentLang === 'es' ? 'Nuevo' : 'New'}</button>`;
+    container.innerHTML = html;
 }
 
-// ── Highlight ───────────────────────────────────────────
-async function highlightSelected(color) {
+// ── Highlighting ────────────────────────────────────
+async function applyHighlightCategory(categoryId, color) {
+    if (selectedVerses.length === 0) return;
     for (const verseId of selectedVerses) {
-        // If already highlighted with same color, skip
-        if (highlightsMap[verseId] && highlightsMap[verseId].color === color) continue;
-
-        // If already highlighted with different color, delete first
+        // Remove existing highlight on this verse
         if (highlightsMap[verseId]) {
             await authFetch(`/api/bible/highlights/${highlightsMap[verseId].id}/`, { method: 'DELETE' });
             delete highlightsMap[verseId];
         }
-
         try {
             const res = await authFetch('/api/bible/highlights/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    start_verse: verseId,
-                    end_verse: verseId,
-                    color: color,
+                    start_verse: verseId, end_verse: verseId,
+                    color: color, category: categoryId,
                 }),
             });
             if (res.ok) {
                 const hl = await res.json();
-                highlightsMap[verseId] = { id: hl.id || hl.pk, start_verse: verseId, color: color };
+                highlightsMap[verseId] = {
+                    id: hl.id, start_verse: verseId, end_verse: verseId,
+                    color: color, category: categoryId,
+                    category_name: categoriesData.find(c => c.id === categoryId)?.name,
+                    category_color: color,
+                    annotation: null, tags: [],
+                };
+                activeHighlightId = hl.id;
             }
         } catch(e) {}
     }
+    document.getElementById('reader-hint').style.display = 'none';
+    document.getElementById('btn-remove-hl').style.display = '';
     renderVerses();
+    updateSelectionUI();
     showToast(t('highlightSaved'));
 }
 
@@ -911,22 +1308,21 @@ async function removeHighlightSelected() {
             delete highlightsMap[verseId];
         }
     }
+    activeHighlightId = null;
     renderVerses();
+    updateSelectionUI();
     showToast(t('highlightRemoved'));
 }
 
-// ── Favorites ───────────────────────────────────────────
+// ── Favorites ───────────────────────────────────────
 async function toggleFavoriteSelected() {
     for (const verseId of selectedVerses) {
         try {
             const res = await authFetch(`/api/bible/favorites/${verseId}/`, { method: 'POST' });
             if (res.ok) {
                 const data = await res.json();
-                if (data.favorited) {
-                    favoritesSet.add(verseId);
-                } else {
-                    favoritesSet.delete(verseId);
-                }
+                if (data.favorited) favoritesSet.add(verseId);
+                else favoritesSet.delete(verseId);
             }
         } catch(e) {}
     }
@@ -939,149 +1335,434 @@ async function toggleFavoriteSelected() {
 async function loadFavorites() {
     const list = document.getElementById('favorites-list');
     list.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
-
     try {
         const res = await authFetch('/api/bible/favorites/');
         if (!res.ok) throw new Error();
         const data = await res.json();
         const favs = data.results || data;
-
         if (favs.length === 0) {
-            list.innerHTML = `<div class="bible-empty-state"><i class="bi bi-star"></i><p>${t('noFavorites')}</p></div>`;
+            list.innerHTML = `<div class="b-empty"><i class="bi bi-star"></i><p>${t('noFavorites')}</p></div>`;
             return;
         }
-
         list.innerHTML = favs.map(f => `
-            <div class="bible-fav-item" onclick="openVerseFromRef('${f.verse.book_slug}', ${f.verse.chapter_number})">
-                <div class="bible-fav-ref"><i class="bi bi-star-fill me-1"></i>${escapeHtml(f.verse.reference)}</div>
-                <div class="bible-fav-text">${escapeHtml(f.verse.text)}</div>
+            <div class="b-result-item" onclick="openVerseFromRef('${f.verse.book_slug}',${f.verse.chapter_number})">
+                <div class="b-result-ref"><i class="bi bi-star-fill me-1" style="color:#f59e0b;"></i>${escapeHtml(f.verse.reference)}</div>
+                <div class="b-result-text">${escapeHtml(f.verse.text)}</div>
             </div>
         `).join('');
     } catch(e) {
-        list.innerHTML = '<div class="bible-empty-state"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
+        list.innerHTML = '<div class="b-empty"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
     }
 }
 
 function openVerseFromRef(bookSlug, chapterNum) {
     const book = booksData.find(b => b.slug === bookSlug);
-    if (book) {
-        currentBook = book;
-        openChapter(chapterNum);
-    }
+    if (book) { currentBook = book; openChapter(chapterNum); }
 }
 
-// ── Annotations ─────────────────────────────────────────
-let annotationHighlightId = null;
-
+// ── Annotations ─────────────────────────────────────
 function openAnnotationModal() {
     if (selectedVerses.length === 0) return;
-
-    // Use the first selected verse
     const verseId = selectedVerses[0];
-    const verse = versesData.find(v => v.id === verseId);
     const hl = highlightsMap[verseId];
 
     if (!hl) {
-        // Need to highlight first
-        showToast(currentLang === 'es' ? 'Subraya el versiculo primero' : 'Highlight the verse first');
+        // Need to highlight first - if no categories, create with default color
+        if (categoriesData.length > 0) {
+            showToast(t('highlightFirst'));
+        } else {
+            showToast(t('highlightFirst'));
+        }
         return;
     }
 
-    annotationHighlightId = hl.id;
-    document.getElementById('annotation-ref').textContent = verse ? verse.reference || `v.${verse.number}` : '';
+    activeHighlightId = hl.id;
+    const verse = versesData.find(v => v.id === verseId);
+    document.getElementById('annotation-ref').textContent = verse ? verse.reference : '';
     document.getElementById('annotation-text').value = hl.annotation ? hl.annotation.content : '';
-
-    new bootstrap.Modal(document.getElementById('annotationModal')).show();
+    document.getElementById('btn-delete-annotation').style.display = hl.annotation ? '' : 'none';
+    document.getElementById('annotation-modal').style.display = '';
 }
 
-async function saveAnnotation() {
-    if (!annotationHighlightId) return;
-    const content = document.getElementById('annotation-text').value.trim();
+function closeAnnotationModal() { document.getElementById('annotation-modal').style.display = 'none'; }
 
+async function saveAnnotation() {
+    if (!activeHighlightId) return;
+    const content = document.getElementById('annotation-text').value.trim();
     try {
-        const res = await authFetch(`/api/bible/highlights/${annotationHighlightId}/annotation/`, {
+        const res = await authFetch(`/api/bible/highlights/${activeHighlightId}/annotation/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ content }),
         });
         if (res.ok) {
+            // Update local highlight
+            for (const [vid, hl] of Object.entries(highlightsMap)) {
+                if (hl.id === activeHighlightId) {
+                    hl.annotation = content ? { content } : null;
+                }
+            }
+            closeAnnotationModal();
+            renderVerses();
             showToast(t('annotationSaved'));
-            bootstrap.Modal.getInstance(document.getElementById('annotationModal')).hide();
         }
     } catch(e) {}
 }
 
-// ── Search ──────────────────────────────────────────────
-function setupSearch() {
-    const input = document.getElementById('bible-search-input');
-    input.addEventListener('input', () => {
-        clearTimeout(searchTimeout);
-        const q = input.value.trim();
-        if (q.length < 3) {
-            document.getElementById('search-results-bible').innerHTML =
-                `<div class="bible-empty-state"><i class="bi bi-search"></i><p>${t('searchHint')}</p></div>`;
-            return;
+async function deleteAnnotation() {
+    document.getElementById('annotation-text').value = '';
+    await saveAnnotation();
+}
+
+function showAnnotationPopup(verseId) {
+    const hl = highlightsMap[verseId];
+    if (!hl || !hl.annotation) return;
+    popupHighlightVerseId = verseId;
+    const verse = versesData.find(v => v.id === verseId);
+    document.getElementById('popup-ref').textContent = verse ? verse.reference : '';
+    document.getElementById('popup-text').textContent = hl.annotation.content;
+
+    // Tags
+    const tagsEl = document.getElementById('popup-tags');
+    tagsEl.innerHTML = (hl.tags || []).map(t =>
+        `<span class="b-note-cat-badge" style="background:${t.color}33;color:${t.color};">${escapeHtml(t.name)}</span>`
+    ).join('');
+
+    document.getElementById('annotation-popup').style.display = '';
+}
+
+function closeAnnotationPopup() { document.getElementById('annotation-popup').style.display = 'none'; }
+
+function editAnnotationFromPopup() {
+    closeAnnotationPopup();
+    if (popupHighlightVerseId) {
+        selectedVerses = [popupHighlightVerseId];
+        updateSelectionUI();
+        openAnnotationModal();
+    }
+}
+
+// ── Tags Assignment ─────────────────────────────────
+function openTagsModal() {
+    if (!activeHighlightId) {
+        showToast(t('highlightFirst'));
+        return;
+    }
+    renderTagsAssignBody();
+    document.getElementById('tags-assign-modal').style.display = '';
+}
+
+function closeTagsModal() { document.getElementById('tags-assign-modal').style.display = 'none'; }
+
+function renderTagsAssignBody() {
+    const body = document.getElementById('tags-assign-body');
+    // Find highlight's current tags
+    const hl = Object.values(highlightsMap).find(h => h.id === activeHighlightId);
+    const assignedTagNames = hl && hl.tags ? hl.tags.map(t => t.name || t) : [];
+
+    let html = '';
+    for (const tag of tagsData) {
+        const assigned = assignedTagNames.includes(tag.name);
+        html += `<div class="b-tag-assign-item ${assigned ? 'assigned' : ''}" onclick="toggleTagAssign(${tag.id})">
+            <span style="width:12px;height:12px;border-radius:50%;background:${tag.color};flex-shrink:0;"></span>
+            <span style="flex:1;font-size:13px;font-weight:500;color:var(--text-primary);">${escapeHtml(tag.name)}</span>
+            ${assigned ? '<i class="bi bi-check-lg" style="color:var(--gold);"></i>' : ''}
+        </div>`;
+    }
+    // Create new tag inline
+    html += `<div style="border-top:1px solid var(--border-color);padding-top:10px;margin-top:6px;">
+        <p class="b-label">${currentLang === 'es' ? 'Crear nueva etiqueta' : 'Create new tag'}</p>
+        <div style="display:flex;gap:6px;">
+            <input type="text" id="new-tag-inline" class="b-input" placeholder="${currentLang === 'es' ? 'Ej: Profecía' : 'Ex: Prophecy'}" style="flex:1;">
+            <button class="b-btn-primary" style="flex:none;padding:10px 16px;" onclick="createTagInline()">
+                ${t('create')}
+            </button>
+        </div>
+    </div>`;
+    body.innerHTML = html;
+}
+
+async function toggleTagAssign(tagId) {
+    if (!activeHighlightId) return;
+    // Check if assigned
+    const hl = Object.values(highlightsMap).find(h => h.id === activeHighlightId);
+    const assignedTags = hl && hl.tags ? hl.tags : [];
+    const isAssigned = assignedTags.some(t => (t.id || null) === tagId || t === tagId);
+
+    if (isAssigned) {
+        // Remove
+        await authFetch(`/api/bible/highlights/${activeHighlightId}/tags/${tagId}/`, { method: 'DELETE' });
+        if (hl) hl.tags = assignedTags.filter(t => (t.id || null) !== tagId);
+    } else {
+        // Assign
+        const res = await authFetch(`/api/bible/highlights/${activeHighlightId}/tags/${tagId}/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+        });
+        if (res.ok && hl) {
+            const tag = tagsData.find(t => t.id === tagId);
+            if (tag) hl.tags = [...assignedTags, { id: tag.id, name: tag.name, color: tag.color }];
         }
-        searchTimeout = setTimeout(() => performBibleSearch(q), 350);
+    }
+    renderTagsAssignBody();
+}
+
+async function createTagInline() {
+    const input = document.getElementById('new-tag-inline');
+    const name = input.value.trim();
+    if (!name) return;
+    try {
+        const res = await authFetch('/api/bible/tags/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, color: '#93C5FD' }),
+        });
+        if (res.ok) {
+            const tag = await res.json();
+            tagsData.push(tag);
+            renderTagsList();
+            // Auto-assign to current highlight
+            if (activeHighlightId) {
+                await toggleTagAssign(tag.id);
+            } else {
+                renderTagsAssignBody();
+            }
+            showToast(t('tagSaved'));
+        }
+    } catch(e) {}
+}
+
+// ── Categories CRUD ─────────────────────────────────
+async function loadCategories() {
+    try {
+        const res = await authFetch('/api/bible/categories/');
+        if (res.ok) categoriesData = await res.json();
+    } catch(e) {}
+    renderCategoriesList();
+}
+
+function renderCategoriesList() {
+    const container = document.getElementById('categories-list');
+    if (categoriesData.length === 0) {
+        container.innerHTML = `<p class="b-hint">${t('createHighlighter')}</p>`;
+        return;
+    }
+    container.innerHTML = categoriesData.map(cat =>
+        `<span class="b-cat-pill" style="background:${cat.color}33;border-color:${cat.color}66;color:var(--text-primary);" onclick="editCategoryById(${cat.id})">
+            <span class="b-cat-dot" style="background:${cat.color};"></span>
+            ${escapeHtml(cat.name)}
+        </span>`
+    ).join('');
+}
+
+function openCategoryModal(id) {
+    editingCategoryId = null;
+    editingCategoryColor = '#FDE047';
+    document.getElementById('category-name').value = '';
+    document.getElementById('category-modal-title').textContent = t('newHighlighter');
+    document.getElementById('btn-delete-cat').style.display = 'none';
+    renderColorGrid('category-colors', editingCategoryColor, c => { editingCategoryColor = c; updateCategoryPreview(); });
+    updateCategoryPreview();
+    document.getElementById('category-modal').style.display = '';
+}
+
+function editCategoryById(id) {
+    const cat = categoriesData.find(c => c.id === id);
+    if (!cat) return;
+    editingCategoryId = id;
+    editingCategoryColor = cat.color;
+    document.getElementById('category-name').value = cat.name;
+    document.getElementById('category-modal-title').textContent = t('editHighlighter');
+    document.getElementById('btn-delete-cat').style.display = '';
+    renderColorGrid('category-colors', editingCategoryColor, c => { editingCategoryColor = c; updateCategoryPreview(); });
+    updateCategoryPreview();
+    document.getElementById('category-modal').style.display = '';
+}
+
+function closeCategoryModal() { document.getElementById('category-modal').style.display = 'none'; }
+
+function updateCategoryPreview() {
+    const name = document.getElementById('category-name').value.trim() || (currentLang === 'es' ? 'Sin nombre' : 'No name');
+    const dot = document.getElementById('preview-dot');
+    const nameEl = document.getElementById('preview-name');
+    const pill = document.getElementById('category-preview');
+    dot.style.background = editingCategoryColor;
+    nameEl.textContent = name;
+    pill.style.background = editingCategoryColor + '33';
+    pill.style.border = `1px solid ${editingCategoryColor}66`;
+}
+
+// Listen for name changes
+document.addEventListener('input', e => {
+    if (e.target.id === 'category-name') updateCategoryPreview();
+});
+
+async function saveCategory() {
+    const name = document.getElementById('category-name').value.trim();
+    if (!name) return;
+    try {
+        if (editingCategoryId) {
+            const res = await authFetch(`/api/bible/categories/${editingCategoryId}/`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, color: editingCategoryColor }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const idx = categoriesData.findIndex(c => c.id === editingCategoryId);
+                if (idx >= 0) categoriesData[idx] = data;
+            }
+        } else {
+            const res = await authFetch('/api/bible/categories/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, color: editingCategoryColor }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                categoriesData.push(data);
+            }
+        }
+        closeCategoryModal();
+        renderCategoriesList();
+        showToast(t('categorySaved'));
+    } catch(e) {}
+}
+
+async function deleteCategory() {
+    if (!editingCategoryId) return;
+    try {
+        await authFetch(`/api/bible/categories/${editingCategoryId}/`, { method: 'DELETE' });
+        categoriesData = categoriesData.filter(c => c.id !== editingCategoryId);
+        closeCategoryModal();
+        renderCategoriesList();
+    } catch(e) {}
+}
+
+// ── Tags CRUD ───────────────────────────────────────
+async function loadTags() {
+    try {
+        const res = await authFetch('/api/bible/tags/');
+        if (res.ok) tagsData = await res.json();
+    } catch(e) {}
+    renderTagsList();
+}
+
+function renderTagsList() {
+    const container = document.getElementById('tags-list');
+    if (tagsData.length === 0) {
+        container.innerHTML = `<p class="b-hint">${t('createTag')}</p>`;
+        return;
+    }
+    container.innerHTML = tagsData.map(tag =>
+        `<span class="b-tag-pill" onclick="editTagById(${tag.id})">
+            <span class="b-tag-dot" style="background:${tag.color};"></span>
+            ${escapeHtml(tag.name)}
+        </span>`
+    ).join('');
+}
+
+function openTagModal() {
+    editingTagId = null;
+    editingTagColor = '#93C5FD';
+    document.getElementById('tag-name').value = '';
+    document.getElementById('tag-modal-title').textContent = t('newTag');
+    document.getElementById('btn-delete-tag').style.display = 'none';
+    renderColorGrid('tag-colors', editingTagColor, c => { editingTagColor = c; });
+    document.getElementById('tag-modal').style.display = '';
+}
+
+function editTagById(id) {
+    const tag = tagsData.find(t => t.id === id);
+    if (!tag) return;
+    editingTagId = id;
+    editingTagColor = tag.color;
+    document.getElementById('tag-name').value = tag.name;
+    document.getElementById('tag-modal-title').textContent = t('editTag');
+    document.getElementById('btn-delete-tag').style.display = '';
+    renderColorGrid('tag-colors', editingTagColor, c => { editingTagColor = c; });
+    document.getElementById('tag-modal').style.display = '';
+}
+
+function closeTagModal() { document.getElementById('tag-modal').style.display = 'none'; }
+
+async function saveTag() {
+    const name = document.getElementById('tag-name').value.trim();
+    if (!name) return;
+    try {
+        if (editingTagId) {
+            const res = await authFetch(`/api/bible/tags/${editingTagId}/`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, color: editingTagColor }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const idx = tagsData.findIndex(t => t.id === editingTagId);
+                if (idx >= 0) tagsData[idx] = data;
+            }
+        } else {
+            const res = await authFetch('/api/bible/tags/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, color: editingTagColor }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                tagsData.push(data);
+            }
+        }
+        closeTagModal();
+        renderTagsList();
+        showToast(t('tagSaved'));
+    } catch(e) {}
+}
+
+async function deleteTag() {
+    if (!editingTagId) return;
+    try {
+        await authFetch(`/api/bible/tags/${editingTagId}/`, { method: 'DELETE' });
+        tagsData = tagsData.filter(t => t.id !== editingTagId);
+        closeTagModal();
+        renderTagsList();
+    } catch(e) {}
+}
+
+// ── Color Grid Helper ───────────────────────────────
+function renderColorGrid(containerId, selectedColor, onSelect) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = PRESET_COLORS.map(c =>
+        `<div class="b-color-swatch ${c === selectedColor ? 'active' : ''}" style="background:${c};" data-color="${c}"></div>`
+    ).join('');
+    container.querySelectorAll('.b-color-swatch').forEach(el => {
+        el.onclick = () => {
+            container.querySelectorAll('.b-color-swatch').forEach(s => s.classList.remove('active'));
+            el.classList.add('active');
+            onSelect(el.dataset.color);
+        };
     });
 }
 
-async function performBibleSearch(query) {
-    const container = document.getElementById('search-results-bible');
-    container.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
-
-    try {
-        const res = await authFetch(`/api/bible/search/?q=${encodeURIComponent(query)}&lang=${currentLang}`);
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        const verses = data.results || data;
-
-        if (verses.length === 0) {
-            container.innerHTML = `<div class="bible-empty-state"><i class="bi bi-search"></i><p>${t('noResults')}</p></div>`;
-            return;
-        }
-
-        container.innerHTML = verses.map(v => `
-            <div class="bible-search-result" onclick="openVerseFromRef('${v.book_slug}', ${v.chapter_number})">
-                <div class="bible-search-ref">${escapeHtml(v.reference)}</div>
-                <div class="bible-search-text">${escapeHtml(v.text)}</div>
-            </div>
-        `).join('');
-    } catch(e) {
-        container.innerHTML = '<div class="bible-empty-state"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
-    }
-}
-
-// ── Chapter Navigation ──────────────────────────────────
+// ── Chapter Navigation ──────────────────────────────
 function navChapter(delta) {
     const next = currentChapter + delta;
-    if (next >= 1 && next <= currentBook.total_chapters) {
-        openChapter(next);
-    }
+    if (next >= 1 && next <= currentBook.total_chapters) openChapter(next);
 }
 
-// ── Reading Progress ────────────────────────────────────
+// ── Reading Progress ────────────────────────────────
 async function loadProgress() {
     try {
         const res = await authFetch('/api/bible/progress/');
         if (!res.ok) return;
         const data = await res.json();
         const progress = data.results || data;
-
         if (progress.length === 0) {
             document.getElementById('continue-reading').style.display = 'none';
             return;
         }
-
-        // Show most recent
         const latest = progress[0];
         document.getElementById('continue-reading').style.display = '';
-        document.getElementById('continue-title').textContent =
-            `${latest.book_name} ${latest.chapter_number}`;
-        document.getElementById('continue-meta').textContent =
-            new Date(latest.last_read_at).toLocaleDateString(currentLang === 'es' ? 'es' : 'en');
-
-        // Store for click handler
+        document.getElementById('continue-title').textContent = `${latest.book_name} ${latest.chapter_number}`;
         window._continueProgress = latest;
     } catch(e) {
         document.getElementById('continue-reading').style.display = 'none';
@@ -1092,21 +1773,289 @@ function openContinueReading() {
     const p = window._continueProgress;
     if (!p) return;
     const book = booksData.find(b => b.slug === p.book_slug);
-    if (book) {
-        currentBook = book;
-        openChapter(p.chapter_number);
+    if (book) { currentBook = book; openChapter(p.chapter_number); }
+}
+
+// ── Random Chapter ──────────────────────────────────
+function goRandomChapter() {
+    if (booksData.length === 0) return;
+    const book = booksData[Math.floor(Math.random() * booksData.length)];
+    const chapter = Math.floor(Math.random() * book.total_chapters) + 1;
+    currentBook = book;
+    openChapter(chapter);
+}
+
+// ── Search ──────────────────────────────────────────
+function setupSearch() {
+    document.getElementById('bible-search-input').addEventListener('input', e => {
+        clearTimeout(searchTimeout);
+        const q = e.target.value.trim();
+        if (q.length < 3) {
+            document.getElementById('search-results-bible').innerHTML =
+                `<div class="b-empty"><i class="bi bi-search"></i><p>${t('searchHint')}</p></div>`;
+            return;
+        }
+        searchTimeout = setTimeout(() => performSearch(q), 350);
+    });
+}
+
+async function performSearch(query) {
+    const container = document.getElementById('search-results-bible');
+    container.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
+    try {
+        const res = await authFetch(`/api/bible/search/?q=${encodeURIComponent(query)}&lang=${currentLang}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const verses = data.results || data;
+        if (verses.length === 0) {
+            container.innerHTML = `<div class="b-empty"><i class="bi bi-search"></i><p>${t('noResults')}</p></div>`;
+            return;
+        }
+        container.innerHTML = verses.map(v => `
+            <div class="b-result-item" onclick="openVerseFromRef('${v.book_slug}',${v.chapter_number})">
+                <div class="b-result-ref">${escapeHtml(v.reference)}</div>
+                <div class="b-result-text">${escapeHtml(v.text)}</div>
+            </div>
+        `).join('');
+    } catch(e) {
+        container.innerHTML = '<div class="b-empty"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
     }
 }
 
-// ── Init ────────────────────────────────────────────────
+// ── Reference Picker ────────────────────────────────
+let pickerStep = 1;
+let pickerBook = null;
+let pickerChapter = null;
+
+function openRefPicker() {
+    pickerStep = 1; pickerBook = null; pickerChapter = null;
+    document.getElementById('ref-picker-overlay').style.display = '';
+    renderPickerStep();
+}
+
+function closeRefPicker() { document.getElementById('ref-picker-overlay').style.display = 'none'; }
+
+function pickerBack() {
+    if (pickerStep > 1) { pickerStep--; renderPickerStep(); }
+}
+
+function renderPickerStep() {
+    const body = document.getElementById('picker-body');
+    const title = document.getElementById('picker-title');
+    const backBtn = document.getElementById('picker-back-btn');
+    backBtn.style.display = pickerStep > 1 ? '' : 'none';
+
+    if (pickerStep === 1) {
+        title.textContent = t('selectBook');
+        let html = `<input type="text" class="b-input" placeholder="${t('filterBooks')}" id="picker-book-filter" oninput="renderPickerBooks()" style="margin-bottom:10px;">`;
+        html += '<div class="b-picker-books" id="picker-books-grid"></div>';
+        body.innerHTML = html;
+        renderPickerBooks();
+    } else if (pickerStep === 2) {
+        title.textContent = pickerBook.name + ' — ' + t('chapter');
+        let html = '<div class="b-picker-nums">';
+        for (let i = 1; i <= pickerBook.total_chapters; i++) {
+            html += `<div class="b-picker-num" onclick="pickerSelectChapter(${i})">${i}</div>`;
+        }
+        html += '</div>';
+        body.innerHTML = html;
+    } else if (pickerStep === 3) {
+        title.textContent = `${pickerBook.name} ${pickerChapter} — ${t('verse')}`;
+        let html = `<button class="b-btn-secondary" style="margin-bottom:10px;" onclick="pickerGoChapter()">${t('goToChapterStart')}</button>`;
+        html += `<p class="b-label">${t('orSelectVerse')}</p>`;
+        html += '<div class="b-picker-nums" id="picker-verses-grid"><div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div></div>';
+        body.innerHTML = html;
+        loadPickerVerses();
+    }
+}
+
+function renderPickerBooks() {
+    const grid = document.getElementById('picker-books-grid');
+    const filter = (document.getElementById('picker-book-filter')?.value || '').toLowerCase();
+    const books = booksData.filter(b => !filter || b.name.toLowerCase().includes(filter) || b.abbreviation.toLowerCase().includes(filter));
+    grid.innerHTML = books.map(b => `
+        <div class="b-picker-book" onclick="pickerSelectBook('${b.slug}')">
+            <span class="b-book-abbr ${b.testament === 'AT' ? 'at' : 'nt'}">${escapeHtml(b.abbreviation)}</span>
+            <span class="b-book-name">${escapeHtml(b.name)}</span>
+            <span class="b-book-chapters">${b.total_chapters} ${t('cap')}</span>
+        </div>
+    `).join('');
+}
+
+function pickerSelectBook(slug) {
+    pickerBook = booksData.find(b => b.slug === slug);
+    pickerStep = 2;
+    renderPickerStep();
+}
+
+function pickerSelectChapter(ch) {
+    pickerChapter = ch;
+    pickerStep = 3;
+    renderPickerStep();
+}
+
+async function loadPickerVerses() {
+    const grid = document.getElementById('picker-verses-grid');
+    try {
+        const res = await authFetch(`/api/bible/books/${pickerBook.slug}/chapters/`);
+        if (res.ok) {
+            const chapters = await res.json();
+            const ch = chapters.find(c => c.number === pickerChapter);
+            const count = ch ? ch.total_verses : 30;
+            let html = '';
+            for (let i = 1; i <= count; i++) {
+                html += `<div class="b-picker-num" onclick="pickerGoVerse(${i})">${i}</div>`;
+            }
+            grid.innerHTML = html;
+        }
+    } catch(e) {
+        grid.innerHTML = '<p class="b-hint">Error</p>';
+    }
+}
+
+function pickerGoChapter() {
+    closeRefPicker();
+    currentBook = pickerBook;
+    openChapter(pickerChapter);
+}
+
+function pickerGoVerse(verseNum) {
+    closeRefPicker();
+    currentBook = pickerBook;
+    openChapter(pickerChapter).then(() => {
+        setTimeout(() => {
+            const verseEl = document.querySelector(`.b-verse-span sup.b-verse-num`);
+            // Find the verse by number
+            const spans = document.querySelectorAll('.b-verse-span');
+            for (const sp of spans) {
+                const sup = sp.querySelector('.b-verse-num');
+                if (sup && sup.textContent == verseNum) {
+                    sp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    sp.classList.add('selected');
+                    setTimeout(() => sp.classList.remove('selected'), 2000);
+                    break;
+                }
+            }
+        }, 300);
+    });
+}
+
+// ── Study Notes ─────────────────────────────────────
+async function loadStudyNotes() {
+    const list = document.getElementById('study-notes-list');
+    list.innerHTML = '<div class="feed-spinner"><div class="spinner-border spinner-border-sm"></div></div>';
+    try {
+        const res = await authFetch('/api/bible/study-notes/');
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const notes = data.results || data;
+        if (notes.length === 0) {
+            list.innerHTML = `<div class="b-empty"><i class="bi bi-journal-text"></i><p>${t('noNotes')}</p></div>`;
+            return;
+        }
+        list.innerHTML = notes.map(n => {
+            const cat = n.category ? categoriesData.find(c => c.id === n.category) : null;
+            const catBadge = cat ? `<span class="b-note-cat-badge" style="background:${cat.color}33;color:${cat.color};">${escapeHtml(cat.name)}</span>` : '';
+            const date = new Date(n.updated_at).toLocaleDateString(currentLang === 'es' ? 'es' : 'en');
+            return `<div class="b-note-item" onclick="editStudyNoteById(${n.id})">
+                <div class="b-note-title">${escapeHtml(n.title)}</div>
+                ${n.content ? `<div class="b-note-excerpt">${escapeHtml(n.content)}</div>` : ''}
+                <div class="b-note-meta">${catBadge}<span>${date}</span></div>
+            </div>`;
+        }).join('');
+    } catch(e) {
+        list.innerHTML = '<div class="b-empty"><i class="bi bi-exclamation-triangle"></i><p>Error</p></div>';
+    }
+}
+
+function openStudyNoteModal() {
+    editingStudyNoteId = null;
+    document.getElementById('study-note-title').value = '';
+    document.getElementById('study-note-content').value = '';
+    document.getElementById('study-note-modal-title').textContent = t('newStudyNote');
+    document.getElementById('btn-delete-study-note').style.display = 'none';
+    renderStudyNoteCats(null);
+    document.getElementById('study-note-modal').style.display = '';
+}
+
+function editStudyNoteById(id) {
+    authFetch(`/api/bible/study-notes/${id}/`).then(res => res.ok ? res.json() : null).then(note => {
+        if (!note) return;
+        editingStudyNoteId = id;
+        document.getElementById('study-note-title').value = note.title;
+        document.getElementById('study-note-content').value = note.content;
+        document.getElementById('study-note-modal-title').textContent = t('editStudyNote');
+        document.getElementById('btn-delete-study-note').style.display = '';
+        renderStudyNoteCats(note.category);
+        document.getElementById('study-note-modal').style.display = '';
+    });
+}
+
+function closeStudyNoteModal() { document.getElementById('study-note-modal').style.display = 'none'; }
+
+let selectedStudyNoteCatId = null;
+
+function renderStudyNoteCats(selectedId) {
+    selectedStudyNoteCatId = selectedId;
+    const container = document.getElementById('study-note-cats');
+    let html = `<span class="b-cat-pill ${!selectedId ? 'active' : ''}" style="background:var(--hover-bg);border:1px solid var(--border-color);color:var(--text-secondary);" onclick="selectStudyNoteCat(null)">
+        ${currentLang === 'es' ? 'Ninguna' : 'None'}
+    </span>`;
+    for (const cat of categoriesData) {
+        const active = cat.id === selectedId;
+        html += `<span class="b-cat-pill ${active ? 'active' : ''}" style="background:${cat.color}33;border:1px solid ${cat.color}${active ? '' : '66'};color:var(--text-primary);${active ? 'outline:2px solid ' + cat.color + ';outline-offset:1px;' : ''}" onclick="selectStudyNoteCat(${cat.id})">
+            <span class="b-cat-dot" style="background:${cat.color};"></span>
+            ${escapeHtml(cat.name)}
+        </span>`;
+    }
+    container.innerHTML = html;
+}
+
+function selectStudyNoteCat(id) { renderStudyNoteCats(id); }
+
+async function saveStudyNote() {
+    const title = document.getElementById('study-note-title').value.trim();
+    if (!title) return;
+    const content = document.getElementById('study-note-content').value;
+    const body = { title, content, category: selectedStudyNoteCatId };
+    try {
+        if (editingStudyNoteId) {
+            const res = await authFetch(`/api/bible/study-notes/${editingStudyNoteId}/`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            if (res.ok) { closeStudyNoteModal(); loadStudyNotes(); showToast(t('noteSaved')); }
+        } else {
+            const res = await authFetch('/api/bible/study-notes/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            if (res.ok) { closeStudyNoteModal(); loadStudyNotes(); showToast(t('noteSaved')); }
+        }
+    } catch(e) {}
+}
+
+async function deleteStudyNote() {
+    if (!editingStudyNoteId) return;
+    try {
+        await authFetch(`/api/bible/study-notes/${editingStudyNoteId}/`, { method: 'DELETE' });
+        closeStudyNoteModal();
+        loadStudyNotes();
+    } catch(e) {}
+}
+
+// ── Init ────────────────────────────────────────────
 onPageReady(() => {
     if (!isLoggedIn()) { window.location.href = '/login/'; return; }
-
     currentLang = detectLang();
     syncLangChips(currentLang);
     applyI18n();
     loadBooks();
     loadProgress();
+    loadCategories();
+    loadTags();
     setupSearch();
 });
 </script>
