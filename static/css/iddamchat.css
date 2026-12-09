@@ -1678,21 +1678,16 @@ body.has-bottom-nav main {
     color: #c2635a;
 }
 
+/* ─── Nav User Bar ─────────────────────────────────────────────── */
+.nav-user-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+
 /* ─── Nav Icon Button (Chat, etc.) ──────────────────────────────── */
-.nav-icon-btn.nav-labeled {
-    flex-direction: column;
-    width: auto;
-    height: auto;
-    padding: 2px 6px;
-    gap: 1px;
-}
-.nav-icon-label {
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    line-height: 1;
-    white-space: nowrap;
-}
 .nav-icon-btn {
     position: relative;
     display: flex;
@@ -1705,6 +1700,27 @@ body.has-bottom-nav main {
     text-decoration: none;
     font-size: 1.15rem;
     transition: all 0.2s var(--ease-out);
+    flex-shrink: 0;
+}
+.nav-icon-btn.nav-labeled {
+    flex-direction: column;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 3px 5px;
+    gap: 1px;
+    border-radius: var(--radius-sm);
+    flex-shrink: 1;
+}
+.nav-icon-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
 }
 
 .nav-icon-btn:hover,
@@ -1716,8 +1732,13 @@ body.has-bottom-nav main {
 .nav-hosting-btn {
     color: var(--gold) !important;
     background: var(--gold-subtle);
-    border-radius: var(--radius-full);
     font-size: 1.1rem;
+}
+.nav-hosting-btn:not(.nav-labeled) {
+    border-radius: var(--radius-full);
+}
+.nav-hosting-btn.nav-labeled {
+    border-radius: var(--radius-sm);
 }
 
 .nav-hosting-btn:hover,
@@ -1728,8 +1749,8 @@ body.has-bottom-nav main {
 
 .nav-badge {
     position: absolute;
-    top: -2px;
-    right: -4px;
+    top: -4px;
+    right: -2px;
     min-width: 17px;
     height: 17px;
     padding: 0 4px;
@@ -1750,6 +1771,23 @@ body.has-bottom-nav main {
     right: 50%;
     transform: translateX(14px);
     border-color: var(--bottom-nav-bg);
+}
+
+/* ─── Top Nav Responsive ──────────────────────────────────────── */
+@media (max-width: 420px) {
+    .nav-user-bar { gap: 0; }
+    .nav-icon-btn.nav-labeled { padding: 3px 3px; }
+    .nav-icon-label { font-size: 8px; }
+    .nav-hosting-btn.nav-labeled { padding: 3px 4px; }
+}
+@media (max-width: 350px) {
+    .nav-icon-label { display: none; }
+    .nav-icon-btn.nav-labeled {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 50%;
+    }
 }
 
 /* ─── Theme Toggle Button ───────────────────────────────────────── */
