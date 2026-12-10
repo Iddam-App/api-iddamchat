@@ -29,20 +29,20 @@ class ConversationListView(generics.ListAPIView):
     serializer_class = ConversationSerializer
 
     def get_queryset(self):
-        from django.db.models import Prefetch
+        from django.db.models import Count, Subquery
+        user = self.request.user
         return Conversation.objects.filter(
-            Q(user1=self.request.user) | Q(user2=self.request.user),
-        ).select_related('user1', 'user2').prefetch_related(
-            Prefetch(
-                'messages',
-                queryset=Message.objects.order_by('-created_at'),
-            ),
-        ).annotate(
+            Q(user1=user) | Q(user2=user),
+        ).select_related('user1', 'user2').annotate(
             _is_pinned=Exists(
                 PinnedConversation.objects.filter(
-                    user=self.request.user,
+                    user=user,
                     conversation=OuterRef('pk'),
                 )
+            ),
+            _unread_count=Count(
+                'messages',
+                filter=Q(messages__is_read=False) & ~Q(messages__sender=user),
             ),
         ).order_by('-_is_pinned', '-updated_at')
 

@@ -2305,9 +2305,20 @@ img[loading="lazy"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-muted);
-    font-size: 1.5rem;
+    padding: 10px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    line-height: 1.4;
     background: var(--hover-bg);
+    overflow: hidden;
+    text-align: center;
+    word-break: break-word;
+}
+.grid-thumb-text span {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .grid-thumb-overlay {

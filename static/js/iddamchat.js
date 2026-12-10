@@ -748,7 +748,7 @@ function renderPostCard(post, opts = {}) {
         </div>
         ${imagesHtml}
         <div class="post-card-stats">
-            <div class="reactions-count">
+            <div class="reactions-count" id="reactions-${post.id}">
                 ${post.reaction_count > 0 ? '👍 ' + post.reaction_count : ''}
             </div>
             <div>
@@ -807,13 +807,17 @@ async function react(postId, type) {
         span.textContent = 'Me gusta';
 
         authFetch(`/api/posts/${postId}/react/`, { method: 'DELETE' }).then(res => {
-            if (!res.ok && res.status !== 204) {
-                // Revert
-                btn.dataset.reaction = type;
-                btn.classList.add('liked');
-                icon.className = 'bi bi-hand-thumbs-up-fill';
-                span.textContent = REACTIONS[type];
+            if (res.ok) {
+                return res.json().then(data => {
+                    const el = document.getElementById(`reactions-${postId}`);
+                    if (el) el.textContent = data.reaction_count > 0 ? '👍 ' + data.reaction_count : '';
+                });
             }
+            // Revert
+            btn.dataset.reaction = type;
+            btn.classList.add('liked');
+            icon.className = 'bi bi-hand-thumbs-up-fill';
+            span.textContent = REACTIONS[type];
         }).catch(() => {
             btn.dataset.reaction = type;
             btn.classList.add('liked');
@@ -833,13 +837,17 @@ async function react(postId, type) {
             method: 'POST',
             body: JSON.stringify({ reaction_type: type })
         }).then(res => {
-            if (!res.ok) {
-                // Revert
-                btn.dataset.reaction = current || '';
-                btn.classList.toggle('liked', !!current);
-                icon.className = current ? 'bi bi-hand-thumbs-up-fill' : 'bi bi-hand-thumbs-up';
-                span.textContent = current ? (REACTIONS[current] || 'Me gusta') : 'Me gusta';
+            if (res.ok) {
+                return res.json().then(data => {
+                    const el = document.getElementById(`reactions-${postId}`);
+                    if (el && data.reaction_count != null) el.textContent = data.reaction_count > 0 ? '👍 ' + data.reaction_count : '';
+                });
             }
+            // Revert
+            btn.dataset.reaction = current || '';
+            btn.classList.toggle('liked', !!current);
+            icon.className = current ? 'bi bi-hand-thumbs-up-fill' : 'bi bi-hand-thumbs-up';
+            span.textContent = current ? (REACTIONS[current] || 'Me gusta') : 'Me gusta';
         }).catch(() => {
             btn.dataset.reaction = current || '';
             btn.classList.toggle('liked', !!current);

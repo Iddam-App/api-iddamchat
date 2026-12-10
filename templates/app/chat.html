@@ -803,13 +803,13 @@ onPageReady(() => {
         searchTimer = setTimeout(() => searchUsers(this.value.trim()), 300);
     });
 
-    // Poll for new messages (3s when in active chat, 8s for conversation list)
+    // Poll for new messages (5s when in active chat, 15s for conversation list)
     chatPollTimer = setInterval(() => {
         if (activeConvId) loadMessages(activeConvId, true);
-    }, 3000);
+    }, 5000);
     const convListTimer = setInterval(() => {
         loadConversations(true);
-    }, 6000);
+    }, 15000);
 
     onPageUnload(() => {
         clearInterval(chatPollTimer);

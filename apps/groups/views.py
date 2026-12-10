@@ -21,7 +21,20 @@ class GroupListCreateView(generics.ListCreateAPIView):
     search_fields = ['name', 'description']
 
     def get_queryset(self):
-        return Group.objects.filter(is_active=True)
+        from django.db.models import Count, Exists, OuterRef, Q
+        user = self.request.user
+        return Group.objects.filter(is_active=True).select_related(
+            'created_by',
+        ).annotate(
+            _member_count=Count(
+                'memberships', filter=Q(memberships__is_active=True),
+            ),
+            _is_member=Exists(
+                GroupMembership.objects.filter(
+                    group=OuterRef('pk'), user=user, is_active=True,
+                )
+            ),
+        )
 
     def perform_create(self, serializer):
         group = serializer.save(created_by=self.request.user)
@@ -32,7 +45,22 @@ class GroupListCreateView(generics.ListCreateAPIView):
 
 class GroupDetailView(generics.RetrieveUpdateAPIView):
     serializer_class = GroupSerializer
-    queryset = Group.objects.filter(is_active=True)
+
+    def get_queryset(self):
+        from django.db.models import Count, Exists, OuterRef, Q
+        user = self.request.user
+        return Group.objects.filter(is_active=True).select_related(
+            'created_by',
+        ).annotate(
+            _member_count=Count(
+                'memberships', filter=Q(memberships__is_active=True),
+            ),
+            _is_member=Exists(
+                GroupMembership.objects.filter(
+                    group=OuterRef('pk'), user=user, is_active=True,
+                )
+            ),
+        )
 
 
 class GroupMembersView(generics.ListAPIView):

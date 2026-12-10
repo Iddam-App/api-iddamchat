@@ -38,11 +38,9 @@ class ConversationSerializer(serializers.ModelSerializer):
         return UserMinimalSerializer(other, context=self.context).data
 
     def get_last_message(self, obj):
-        # Use prefetched data if available (from annotated queryset)
-        if hasattr(obj, '_prefetched_last_message'):
-            msg = obj._prefetched_last_message
-        else:
-            msg = obj.messages.order_by('-created_at').first()
+        msg = obj.messages.order_by('-created_at').only(
+            'content', 'sender_id', 'created_at', 'is_read', 'audio', 'video',
+        ).first()
         if msg:
             content = msg.content[:100] if msg.content else ''
             if not content and msg.audio:

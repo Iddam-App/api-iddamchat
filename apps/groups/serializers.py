@@ -10,7 +10,7 @@ from .models import (
 
 class GroupSerializer(serializers.ModelSerializer):
     created_by = UserMinimalSerializer(read_only=True)
-    member_count = serializers.ReadOnlyField()
+    member_count = serializers.SerializerMethodField()
     is_member = serializers.SerializerMethodField()
 
     class Meta:
@@ -22,7 +22,14 @@ class GroupSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_by', 'created_at']
 
+    def get_member_count(self, obj):
+        if hasattr(obj, '_member_count'):
+            return obj._member_count
+        return obj.memberships.filter(is_active=True).count()
+
     def get_is_member(self, obj):
+        if hasattr(obj, '_is_member'):
+            return obj._is_member
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             return obj.memberships.filter(user=request.user, is_active=True).exists()

@@ -1,6 +1,6 @@
 import re
 
-from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q
 from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -17,6 +17,19 @@ from .serializers import (
 )
 
 HASHTAG_RE = re.compile(r'#(\w+)', re.UNICODE)
+
+
+def _optimized_post_qs(user):
+    """Return a Post queryset with all needed prefetches and annotations."""
+    return Post.objects.select_related('author').prefetch_related(
+        'images', 'videos', 'reactions', 'hashtags__hashtag',
+    ).annotate(
+        _reaction_count=Count('reactions', distinct=True),
+        _comment_count=Count('comments', distinct=True),
+        _is_saved=Exists(
+            SavedPost.objects.filter(user=user, post=OuterRef('pk')),
+        ),
+    )
 
 
 class FeedView(generics.ListAPIView):
@@ -47,24 +60,11 @@ class FeedView(generics.ListAPIView):
         all_friend_ids = mutual_ids | flat_friend_ids
         visible_users = all_friend_ids | following_ids | {user.pk}
 
-        # Visibility filter:
-        # - public posts from anyone in visible_users
-        # - friends-only posts from mutual friends only
-        # - church official posts always
-        # - own posts always
-        return Post.objects.filter(
+        return _optimized_post_qs(user).filter(
             Q(author=user) |
             Q(is_church_official=True) |
             Q(author_id__in=visible_users, visibility='public') |
             Q(author_id__in=all_friend_ids, visibility='friends'),
-        ).select_related('author').prefetch_related(
-            'images', 'videos', 'reactions',
-        ).annotate(
-            _reaction_count=Count('reactions', distinct=True),
-            _comment_count=Count('comments', distinct=True),
-            _is_saved=Exists(
-                SavedPost.objects.filter(user=user, post=OuterRef('pk')),
-            ),
         ).distinct()
 
 
@@ -108,9 +108,7 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = PostSerializer
 
     def get_queryset(self):
-        return Post.objects.select_related('author').prefetch_related(
-            'images', 'videos', 'reactions',
-        )
+        return _optimized_post_qs(self.request.user)
 
     def perform_update(self, serializer):
         if serializer.instance.author != self.request.user:
@@ -138,11 +136,15 @@ class ReactView(APIView):
                 message=f'{request.user.display_name} reaccionó a tu publicación.',
                 content_type='post', content_id=post.pk,
             )
-        return Response(ReactionSerializer(reaction, context={'request': request}).data)
+        return Response({
+            **ReactionSerializer(reaction, context={'request': request}).data,
+            'reaction_count': post.reactions.count(),
+        })
 
     def delete(self, request, pk):
         Reaction.objects.filter(user=request.user, post_id=pk).delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        count = Reaction.objects.filter(post_id=pk).count()
+        return Response({'reaction_count': count}, status=status.HTTP_200_OK)
 
 
 class CommentListCreateView(generics.ListCreateAPIView):
@@ -205,9 +207,9 @@ class SavedPostsView(generics.ListAPIView):
     serializer_class = PostSerializer
 
     def get_queryset(self):
-        return Post.objects.filter(
+        return _optimized_post_qs(self.request.user).filter(
             saved_by__user=self.request.user,
-        ).select_related('author').prefetch_related('images', 'reactions')
+        ).distinct()
 
 
 class UserPostsView(generics.ListAPIView):
@@ -230,9 +232,7 @@ class UserPostsView(generics.ListAPIView):
             ).exists():
                 return Post.objects.none()
 
-        qs = Post.objects.filter(
-            author_id=user_id,
-        ).select_related('author').prefetch_related('images', 'reactions')
+        qs = _optimized_post_qs(self.request.user).filter(author_id=user_id)
         # If viewing someone else's profile, hide hidden posts
         if self.request.user.pk != user_id:
             qs = qs.filter(is_hidden=False)
@@ -245,17 +245,9 @@ class DiscoverView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        qs = Post.objects.filter(
+        qs = _optimized_post_qs(user).filter(
             visibility='public', is_hidden=False,
-        ).exclude(author=user).select_related('author').prefetch_related(
-            'images', 'videos', 'reactions',
-        ).annotate(
-            _reaction_count=Count('reactions', distinct=True),
-            _comment_count=Count('comments', distinct=True),
-            _is_saved=Exists(
-                SavedPost.objects.filter(user=user, post=OuterRef('pk')),
-            ),
-        ).distinct().order_by('-created_at')
+        ).exclude(author=user).order_by('-created_at')
 
         # Optional post_type filter
         post_type = self.request.query_params.get('type', '')
@@ -269,9 +261,9 @@ class HobbiesFeedView(generics.ListAPIView):
     serializer_class = PostSerializer
 
     def get_queryset(self):
-        return Post.objects.filter(
+        return _optimized_post_qs(self.request.user).filter(
             post_type='hobby', is_hidden=False,
-        ).select_related('author').prefetch_related('images', 'reactions').order_by('-created_at')
+        ).order_by('-created_at')
 
 
 class ToggleHidePostView(APIView):
@@ -304,6 +296,6 @@ class HashtagPostsView(generics.ListAPIView):
 
     def get_queryset(self):
         tag = self.kwargs['tag'].lower()
-        return Post.objects.filter(
+        return _optimized_post_qs(self.request.user).filter(
             hashtags__hashtag__name=tag, is_hidden=False,
-        ).select_related('author').prefetch_related('images', 'reactions').distinct()
+        ).distinct()

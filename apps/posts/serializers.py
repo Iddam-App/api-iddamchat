@@ -37,7 +37,8 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def get_replies(self, obj):
         if obj.parent is None:
-            replies = obj.replies.select_related('author').all()[:5]
+            # Uses prefetched replies from view (replies__author)
+            replies = list(obj.replies.all())[:5]
             return CommentSerializer(replies, many=True, context=self.context).data
         return []
 
@@ -52,8 +53,8 @@ class PostSerializer(serializers.ModelSerializer):
     author = UserMinimalSerializer(read_only=True)
     images = PostImageSerializer(many=True, read_only=True)
     videos = PostVideoSerializer(many=True, read_only=True)
-    reaction_count = serializers.ReadOnlyField()
-    comment_count = serializers.ReadOnlyField()
+    reaction_count = serializers.SerializerMethodField()
+    comment_count = serializers.SerializerMethodField()
     my_reaction = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
     hashtag_names = serializers.SerializerMethodField()
@@ -66,27 +67,34 @@ class PostSerializer(serializers.ModelSerializer):
             'reaction_count', 'comment_count', 'my_reaction',
             'is_saved', 'hashtag_names', 'created_at', 'updated_at',
         ]
+        read_only_fields = ['id', 'author', 'is_church_official', 'created_at', 'updated_at']
+
+    def get_reaction_count(self, obj):
+        if hasattr(obj, '_reaction_count'):
+            return obj._reaction_count
+        return obj.reactions.count()
+
+    def get_comment_count(self, obj):
+        if hasattr(obj, '_comment_count'):
+            return obj._comment_count
+        return obj.comments.count()
 
     def get_hashtag_names(self, obj):
-        return [ph.hashtag.name for ph in obj.hashtags.select_related('hashtag').all()]
-        read_only_fields = ['id', 'author', 'is_church_official', 'created_at', 'updated_at']
+        # Uses prefetched hashtags__hashtag from view
+        return [ph.hashtag.name for ph in obj.hashtags.all()]
 
     def get_my_reaction(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
-            # Use prefetched reactions if available
+            # Uses prefetched reactions from view
             for reaction in obj.reactions.all():
                 if reaction.user_id == request.user.pk:
                     return reaction.reaction_type
         return None
 
     def get_is_saved(self, obj):
-        # Use annotated value if available
         if hasattr(obj, '_is_saved'):
             return obj._is_saved
-        request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return obj.saved_by.filter(user=request.user).exists()
         return False
 
 
