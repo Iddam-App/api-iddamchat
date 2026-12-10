@@ -82,8 +82,8 @@
 
         <!-- AT / NT Tabs -->
         <div class="b-tabs">
-            <button class="b-tab active" id="tab-at" onclick="switchTab('AT')">Antiguo Testamento</button>
-            <button class="b-tab" id="tab-nt" onclick="switchTab('NT')">Nuevo Testamento</button>
+            <button class="b-tab active" id="tab-at" onclick="switchTab('AT')"><span id="lbl-oldTestament">Antiguo Testamento</span></button>
+            <button class="b-tab" id="tab-nt" onclick="switchTab('NT')"><span id="lbl-newTestament">Nuevo Testamento</span></button>
         </div>
 
         <!-- Books Grid -->
@@ -597,7 +597,7 @@
     position: fixed; bottom: 70px; left: 10px; right: 10px;
     background: var(--card-bg); border: 1px solid var(--border-color);
     border-radius: var(--radius-lg); padding: 12px;
-    box-shadow: var(--shadow-lg); z-index: 100;
+    box-shadow: var(--shadow-lg); z-index: 1050;
     animation: b-slideUp 0.2s var(--ease-out);
     max-width: 420px; margin: 0 auto;
 }
@@ -721,7 +721,7 @@
 /* ── Overlay + Bottom Sheet ──────────── */
 .b-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-    z-index: 200; display: flex; align-items: flex-end;
+    z-index: 1100; display: flex; align-items: flex-end;
     justify-content: center; animation: b-fadeIn 0.15s;
 }
 .b-overlay-light { background: rgba(0,0,0,0.25); align-items: center; }
@@ -919,6 +919,7 @@ const I18N = {
         annotationSaved: 'Anotación guardada', categorySaved: 'Destacador guardado',
         tagSaved: 'Etiqueta guardada', noteSaved: 'Nota guardada',
         highlightFirst: 'Destaca el versículo primero',
+        oldTestament: 'Antiguo Testamento', newTestament: 'Nuevo Testamento',
     },
     en: {
         bible: 'Bible', continueReading: 'Continue reading',
@@ -948,6 +949,7 @@ const I18N = {
         annotationSaved: 'Annotation saved', categorySaved: 'Highlighter saved',
         tagSaved: 'Tag saved', noteSaved: 'Note saved',
         highlightFirst: 'Highlight the verse first',
+        oldTestament: 'Old Testament', newTestament: 'New Testament',
     },
 };
 
@@ -988,6 +990,7 @@ function applyI18n() {
         'lbl-fav': 'fav', 'lbl-tag': 'tag',
         'lbl-removeHl': 'removeHl', 'lbl-annotation': 'annotation',
         'lbl-favTitle': 'favTitle', 'lbl-studyNotesTitle': 'studyNotesTitle',
+        'lbl-oldTestament': 'oldTestament', 'lbl-newTestament': 'newTestament',
     };
     for (const [id, key] of Object.entries(map)) {
         const el = document.getElementById(id);

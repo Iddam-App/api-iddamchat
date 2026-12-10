@@ -841,7 +841,9 @@ async function loadConversations(silent) {
 function renderConversationList() {
     const list = document.getElementById('chat-list');
     const empty = document.getElementById('chat-list-empty');
-    const search = document.getElementById('chat-search-input').value.toLowerCase();
+    const searchEl = document.getElementById('chat-search-input');
+    if (!list || !empty || !searchEl) return;
+    const search = searchEl.value.toLowerCase();
 
     const filtered = conversations.filter(c => {
         if (!search) return true;

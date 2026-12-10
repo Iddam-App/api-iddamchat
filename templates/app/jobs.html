@@ -1251,6 +1251,18 @@ let tipCategories = [];
 let selectedTipCat = '';
 let myProProfile = null;
 
+// ─── Country Options ───
+const COUNTRIES_LIST = [
+    ['AR', 'Argentina'], ['BO', 'Bolivia'], ['BR', 'Brasil'], ['CA', 'Canada'],
+    ['CL', 'Chile'], ['CO', 'Colombia'], ['CR', 'Costa Rica'], ['CU', 'Cuba'],
+    ['EC', 'Ecuador'], ['SV', 'El Salvador'], ['US', 'Estados Unidos'],
+    ['ES', 'Espana'], ['GT', 'Guatemala'], ['HN', 'Honduras'], ['MX', 'Mexico'],
+    ['NI', 'Nicaragua'], ['PA', 'Panama'], ['PY', 'Paraguay'], ['PE', 'Peru'],
+    ['PR', 'Puerto Rico'], ['DO', 'Rep. Dominicana'], ['UY', 'Uruguay'], ['VE', 'Venezuela'],
+    ['OTHER', 'Otro'],
+];
+const COUNTRY_MAP = Object.fromEntries(COUNTRIES_LIST);
+
 onPageReady(() => {
     if (!isLoggedIn()) { window.location.href = '/login/'; return; }
 
@@ -1325,18 +1337,6 @@ onPageReady(() => {
     loadLanguageOptions();
     loadJobs();
 });
-
-// ─── Country Options ───
-const COUNTRIES_LIST = [
-    ['AR', 'Argentina'], ['BO', 'Bolivia'], ['BR', 'Brasil'], ['CA', 'Canada'],
-    ['CL', 'Chile'], ['CO', 'Colombia'], ['CR', 'Costa Rica'], ['CU', 'Cuba'],
-    ['EC', 'Ecuador'], ['SV', 'El Salvador'], ['US', 'Estados Unidos'],
-    ['ES', 'Espana'], ['GT', 'Guatemala'], ['HN', 'Honduras'], ['MX', 'Mexico'],
-    ['NI', 'Nicaragua'], ['PA', 'Panama'], ['PY', 'Paraguay'], ['PE', 'Peru'],
-    ['PR', 'Puerto Rico'], ['DO', 'Rep. Dominicana'], ['UY', 'Uruguay'], ['VE', 'Venezuela'],
-    ['OTHER', 'Otro'],
-];
-const COUNTRY_MAP = Object.fromEntries(COUNTRIES_LIST);
 
 function loadCountryOptions() {
     const selectors = ['pub-country', 'pro-filter-country'];

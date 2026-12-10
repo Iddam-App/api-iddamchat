@@ -132,9 +132,15 @@ body.has-bottom-nav main {
 }
 
 /* ─── Navbar ──────────────────────────────────────────────────────── */
+.navbar-brand {
+    flex-shrink: 0;
+}
 .navbar-brand img {
     height: 34px;
     transition: opacity 0.2s;
+}
+@media (max-width: 420px) {
+    .navbar-brand img { height: 28px; }
 }
 
 .navbar-brand:hover img {
@@ -149,6 +155,10 @@ body.has-bottom-nav main {
     transition: background-color 0.3s;
     padding: 0.5rem 0;
     transform: translateZ(0);
+}
+.navbar-iddam > .container {
+    flex-wrap: nowrap;
+    gap: 4px;
 }
 
 .navbar-iddam .nav-link {
@@ -184,6 +194,10 @@ body.has-bottom-nav main {
     align-items: center;
     justify-content: space-around;
     z-index: 1000;
+}
+@media (min-width: 769px) {
+    .bottom-nav { display: none !important; }
+    body.has-bottom-nav main { padding-bottom: 0; }
 }
 
 .bottom-nav .nav-tab {
@@ -1730,8 +1744,6 @@ body.has-bottom-nav main {
 
 /* Hosting button — highlighted in top nav */
 .nav-hosting-btn {
-    color: var(--gold) !important;
-    background: var(--gold-subtle);
     font-size: 1.1rem;
 }
 .nav-hosting-btn:not(.nav-labeled) {
@@ -1741,10 +1753,12 @@ body.has-bottom-nav main {
     border-radius: var(--radius-sm);
 }
 
-.nav-hosting-btn:hover,
 .nav-hosting-btn.active {
-    background: var(--gold);
-    color: #fff !important;
+    color: var(--gold) !important;
+    background: var(--gold-subtle);
+}
+.nav-hosting-btn:hover {
+    color: var(--gold);
 }
 
 .nav-badge {

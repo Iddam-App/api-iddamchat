@@ -463,12 +463,17 @@ function _spaUpdateNav(path) {
         else if (page === 'profile' && path.startsWith('/profile')) tab.classList.add('active');
     });
     // Top nav
-    const notifBtn = document.getElementById('nav-notif-btn');
-    const groupsBtn = document.getElementById('nav-groups-btn');
-    const hostingBtn = document.getElementById('nav-hosting-btn');
-    if (notifBtn) notifBtn.classList.toggle('active', path.startsWith('/notifications'));
-    if (groupsBtn) groupsBtn.classList.toggle('active', path.startsWith('/groups'));
-    if (hostingBtn) hostingBtn.classList.toggle('active', path.startsWith('/hosting'));
+    const topBtns = {
+        'nav-hosting-btn': '/hosting',
+        'nav-bible-btn': '/bible',
+        'nav-jobs-btn': '/jobs',
+        'nav-groups-btn': '/groups',
+        'nav-notif-btn': '/notifications',
+    };
+    Object.entries(topBtns).forEach(([id, prefix]) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle('active', path.startsWith(prefix));
+    });
 }
 
 function _spaShowBar() {

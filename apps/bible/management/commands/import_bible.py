@@ -75,6 +75,16 @@ EN_BOOK_NAMES = {
 }
 
 
+def clean_verse_text(text):
+    """Strip markdown-like formatting from verse text."""
+    import re
+    # Remove leading/trailing underscores used as italic/bold markers
+    text = re.sub(r'(?<!\w)_+|_+(?!\w)', '', text)
+    # Collapse multiple spaces
+    text = re.sub(r' {2,}', ' ', text)
+    return text.strip()
+
+
 def fetch_json(url, retries=3):
     import time
     for attempt in range(retries):
@@ -159,7 +169,7 @@ class Command(BaseCommand):
                     verse_objects.append(BibleVerse(
                         chapter=chapter,
                         number=v_idx,
-                        text=text,
+                        text=clean_verse_text(text),
                     ))
 
             BibleVerse.objects.bulk_create(verse_objects, batch_size=500)

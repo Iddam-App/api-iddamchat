@@ -494,12 +494,13 @@ let hlElapsed = 0;
 
 // Selected stories for highlight creation
 let selectedHlStories = [];
+let me = {};
 
 onPageReady(() => {
     if (!isLoggedIn()) { window.location.href = '/login/'; return; }
 
     const pathParts = window.location.pathname.split('/').filter(Boolean);
-    const me = JSON.parse(localStorage.getItem('user_data') || '{}');
+    me = JSON.parse(localStorage.getItem('user_data') || '{}');
 
     if (pathParts.length >= 2 && pathParts[1] !== '' && pathParts[0] === 'profile') {
         profileUserId = parseInt(pathParts[1]);
@@ -634,8 +635,11 @@ async function toggleProfileSugFollow(e, btn, userId) {
         const res = await authFetch(`/api/social/follow/${userId}/`, { method: 'POST' });
         if (!res.ok) return;
         const data = await res.json();
-        if (data.status === 'following' || data.status === 'follow_request_sent') {
-            btn.textContent = data.status === 'follow_request_sent' ? 'Solicitado' : 'Siguiendo';
+        if (data.following) {
+            btn.textContent = 'Siguiendo';
+            btn.classList.add('following');
+        } else if (data.requested) {
+            btn.textContent = 'Solicitado';
             btn.classList.add('following');
         } else {
             btn.textContent = 'Seguir';
